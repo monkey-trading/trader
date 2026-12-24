@@ -17,7 +17,8 @@ abbreviated to bps, are whole numbers. One basis point is one hundredth of one p
 
 ## `[node]`
 
-The trading server that the bot trades against, which the engine's code calls a node.
+This section sets the trading server that the bot trades against. The engine's code calls that
+server a node.
 
 | Key | Required | Meaning |
 | --- | --- | --- |
@@ -32,9 +33,10 @@ The trading server that the bot trades against, which the engine's code calls a 
 ### `[node.attestation]`
 
 Before it makes any other call, the bot reads the server's attestation from `GET /v1/attestation`
-and checks it. The attestation names the enclave's address, which is the only signer the bot
-accepts on any answer or stream message. It also names the server's TLS key, which is the only key
-the bot's connections accept from then on. The signer is never a config value.
+and checks it. The attestation names the enclave's address. The bot accepts an answer or a stream
+message only when the key at that address signed it. The attestation also names the server's TLS
+key, which is the only key the bot's connections accept from then on. The enclave address is never
+a config value.
 
 `type = "sev_snp"` verifies an AMD SEV-SNP report, as the engine's `engine verify-attestation`
 command does. The report's certificate chain must end at a vendor root compiled into the bot. Its
@@ -51,7 +53,8 @@ checks them against the compiled-in roots.
 | `root` | No | **Development build only.** A PEM root certificate at which the report's chain may also end, for a test chain. |
 
 `type = "mock"`, with no other key, is **development build only**. It accepts a development
-server's simulated attestation, which proves nothing, and reads the signer and TLS key from it.
+server's simulated attestation, which proves nothing, and reads the enclave address and TLS key
+from it.
 
 ### `[node.limits]`
 
@@ -62,7 +65,7 @@ defaults are the engine's development config. Set each one to the server's own v
 | Key | Required | Meaning |
 | --- | --- | --- |
 | `per_ip` | No, `{ per_second = 50, burst = 100 }` | The server's `api.per_ip` limit, which every request counts against. Both values above zero. |
-| `per_account` | No, `{ per_second = 10, burst = 20 }` | The rate at which the server admits an account's signed requests, which orders, cancellations, closes, declarations and withdrawals count against. The server admits a credited account at the rate that its tier table names for the account's volume tier, which the account's `volume.requests_per_second` shows and which is 2 a second at tier 0 on the production settings. Where the tier table names no rate, and for an account that has never been credited, the server admits the account at its own `api.per_account` rate. When the bot's accounts are admitted at different rates, set `per_second` to the lowest of them. For a tier rate, set `burst` to that rate times the seconds that the server's `api.request_bursts` allows, which is 2 on the production template. For the `api.per_account` rate, copy its burst. Both values above zero. |
+| `per_account` | No, `{ per_second = 10, burst = 20 }` | The rate at which the server admits an account's signed requests, which orders, cancellations, closes, declarations and withdrawals count against. The server admits a credited account at the rate that its tier table names for the account's volume tier. The account's `volume.requests_per_second` shows that rate, which is 2 a second at tier 0 on the production settings. Where the tier table names no rate, and for an account that has never been credited, the server admits the account at its own `api.per_account` rate. When the bot's accounts are admitted at different rates, set `per_second` to the lowest of them. For a tier rate, set `burst` to that rate times the seconds that the server's `api.request_bursts` allows, which is 2 on the production template. For the `api.per_account` rate, copy its burst. Both values above zero. |
 | `fresh_accounts` | No, `{ per_minute = 600, burst = 20 }` | The server's `api.fresh_accounts.per_client` limit, under which `trader accounts declare` paces declarations. A production server allows at most 12 a minute, with a burst of 6. Both values above zero. |
 | `connections` | No, `4` | How many HTTP connections to the server the bot keeps open, in addition to the stream, from 1 to 16. The server limits connections per address with `api.max_connections_per_ip`. |
 
@@ -70,7 +73,7 @@ defaults are the engine's development config. Set each one to the server's own v
 
 | Key | Required | Meaning |
 | --- | --- | --- |
-| `dir` | No, `"state"` | The directory in which the bot keeps one file per account. The file holds the account's day, which is its opening equity and whether the daily loss limit has stopped it, the opening times of its positions, and a halt caused by a share split. These survive a restart. |
+| `dir` | No, `"state"` | The directory in which the bot keeps one file per account. The file holds the account's day, its positions' opening times, and any halt caused by a share split. The account's day is its opening equity, and whether the daily loss limit has stopped it. These survive a restart. |
 
 ## `[[account]]`
 
@@ -148,7 +151,7 @@ How large a new position is, for every account that does not set its own `sizing
 | `by` | Yes | `"fixed_notional"` opens a position of `notional` US dollars. `"equity_fraction"` opens a position of `bps` of the account's equity. A position already on the strategy's side keeps its size. |
 | `notional` | With `fixed_notional` | The position's notional value in US dollars, above 0 and at most 1,000,000,000. |
 | `bps` | With `equity_fraction` | The position's notional value in bps of equity, from 1 to 100,000. |
-| `max_leverage` | Yes | The most leverage the account takes on, as notional value over equity. It must be above 0, at most 1,000, and below the market's own maximum leverage, which the market's first margin band sets. The server also holds an account to the margin floor of its volume tier, which on the production settings limits a position to 20 times leverage at tier 0 and 50 times at tier 1, and declines an order above it with `insufficient_margin`, so set it below the account's `max_leverage` in the server's account read. |
+| `max_leverage` | Yes | The most leverage the account takes on, as notional value over equity. It must be above 0, at most 1,000, and below the market's own maximum leverage, which the market's first margin band sets. The server also holds an account to the margin floor of its volume tier. On the production settings, that floor limits a position to 20 times leverage at tier 0, and 50 times at tier 1. The server declines an order above it with `insufficient_margin`. Set this value below the account's `max_leverage` in the account endpoint, `GET /v1/accounts/{address}`. |
 
 ## `[risk]`
 
@@ -166,10 +169,10 @@ account's config does not name.
 
 ## `[chain]`
 
-The custody chain on which the vault runs, which is Arbitrum in production. `trader accounts
-status`, `deposit`, `claim` and `withdraw`, the `[claims]` section, and the console's funding
-actions all need it. Without this section, the bot trades and records declarations, and the chain
-actions fail.
+This section names the custody chain on which the vault runs, which is Arbitrum in production.
+`trader accounts status`, `deposit`, `claim` and `withdraw`, the `[claims]` section, and the
+console's funding actions all need it. Without this section, the bot trades and records
+declarations, and the chain actions fail.
 
 When the config has both `[console]` and `[chain]`, `trader run` unlocks the `[funding]` key when
 it starts, as it does with `[claims]`, and exits if the key does not unlock. A password variable
@@ -186,13 +189,13 @@ that is set only where you run `trader accounts` is therefore not enough.
 
 ## `[funding]`
 
-A key that pays the gas for every account's MONKEY claims and withdrawals. `trader accounts deposit
---from-funding` also deposits USDC from this key's wallet into each account, through the vault's
-`depositFor`. The funding key never receives a payout, because the vault pays the account. Without
-this section, each account pays its own gas.
+This section names a key that pays the gas for every account's MONKEY claims and withdrawals.
+`trader accounts deposit --from-funding` also deposits USDC from this key's wallet into each
+account, through the vault's `depositFor`. The funding key never receives a payout, because the
+vault pays the account. Without this section, each account pays its own gas.
 
-`trader run` unlocks the funding key when it starts, and exits if the key does not unlock, when the
-config has `[claims]`, or has both `[console]` and `[chain]`.
+When the config has `[claims]`, or has both `[console]` and `[chain]`, `trader run` unlocks the
+funding key when it starts. It exits if the key does not unlock.
 
 | Key | Required | Meaning |
 | --- | --- | --- |
@@ -200,10 +203,10 @@ config has `[claims]`, or has both `[console]` and `[chain]`.
 
 ## `[claims]`
 
-Claims each account's MONKEY while `trader run` runs, once the account's unclaimed amount reaches
-the threshold. It needs `[chain]`. Each pass checks 64 accounts at a time. An account may be waiting
-for the vault to record a checkpoint. The pass then holds that batch for up to five minutes, and
-raises the alert `monkey_claim_waiting` for an account that is still waiting.
+This section claims each account's MONKEY while `trader run` runs, once the account's unclaimed
+amount reaches the threshold. It needs `[chain]`. Each pass checks the accounts in batches of 64. An
+account may be waiting for the vault to record a checkpoint. The pass then holds the account's batch
+for up to five minutes, and raises the alert `monkey_claim_waiting` for an account still waiting.
 
 | Key | Required | Meaning |
 | --- | --- | --- |

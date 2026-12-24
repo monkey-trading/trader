@@ -1,8 +1,8 @@
 # config
 
 The bot's example configuration. [`example.toml`](example.toml) is a complete config for
-`trader run` and `trader accounts`, with a comment on every key, and the config tests load it so
-that it always parses.
+`trader run` and `trader accounts`, with a comment on every key. The config tests load it, so that
+it always parses.
 
 ## Using it
 
@@ -15,8 +15,10 @@ cp config/example.toml trader.toml
 
 Each `[[account]]` names a keystore and the source of its password. Once the keystores are in
 place, `trader addresses --config trader.toml` prints the address of every account the config
-names. Against a development server, `scripts/dev-stack.sh` prints the `[node]` section to use in
-place of the example's, and, with `--chain`, the `[chain]` section as well.
+names. The config calls a running trading server a node.
+
+Against a development server, `scripts/dev-stack.sh` prints the `[node]` section to use in place of
+the example's. With `--chain`, it also prints the `[chain]` section.
 
 Relative paths in a config, such as a keystore's `path`, are read from the config file's directory.
 Every section refuses a key it does not recognise, so a misspelt key stops the bot when it starts.
@@ -48,4 +50,5 @@ cargo test -p trader --lib config
 
 ## License
 
-Apache License 2.0, as the rest of the repository; see [`LICENSE`](../LICENSE).
+The configuration is licensed under the Apache License 2.0, as the rest of the repository is. The
+licence text is in [`LICENSE`](../LICENSE).

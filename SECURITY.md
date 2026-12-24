@@ -8,8 +8,8 @@ explains how to reach us, what you can expect from us in return, and what it cov
 The [security model](docs/security-model.md) states what each part of the bot guarantees, and its
 known limits.
 
-The bot trades on a monkeytrading trading server, which its configuration and commands call the
-node.
+The bot trades on a Monkey Trading trading server. The bot's configuration and commands call that
+server the node.
 
 ## Reporting a vulnerability
 
@@ -74,7 +74,7 @@ The policy covers the code in this repository and everything built from it:
 
 | Component | What it is |
 | --- | --- |
-| `trader-core` | The strategy library: indicators, strategies, sizing and risk limits, with no IO. |
+| `trader-core` | The strategy library, which holds the indicators, strategies, sizing and risk limits. It performs no input or output. |
 | `trader` | The binary. It verifies the trading server's attestation, reads its API and public log, signs orders and on-chain transactions with the accounts' keys, and serves the console. |
 | The console | The web app in `console/`, which the binary embeds and serves over HTTPS behind a login. |
 | The image and the releases | The image that the `Dockerfile` builds, and the binaries, checksums and image that the release workflow publishes. |
@@ -95,8 +95,8 @@ The findings that matter most let someone:
 - obtain or use a key the bot holds;
 - make the bot sign an order that its operator did not configure;
 - make the bot act on an answer from the trading server that fails its signature check;
-- make a production build trust a signer that no attestation, verified against the operator's
-  release manifests, names;
+- make a production build trust a signing key that no attestation names, when each attestation is
+  verified against the operator's release manifests;
 - move funds away from an account's own key through the console;
 - read a key or the login password through the console;
 - act through the console from another site's page;

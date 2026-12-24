@@ -59,8 +59,9 @@ if let Some(bar) = bars.on_command(ts, Some(mark))
 - `StrategyParams::build` builds a strategy from its config section.
 - `Controls::decide` applies the account's controls to a target. The controls are the position's
   size, the leverage cap, the risk limits, the margin buffer, positive cash, the minimum holding
-  time and the market's trading hours. It returns an order, or the reason for placing nothing. When
-  the daily loss limit is reached, it returns a request to close every position.
+  time and the market's trading hours. `Controls::decide` returns an order, or the reason for
+  placing nothing. When the daily loss limit is reached, it returns a request to close every
+  position.
 
 ## Layout
 
@@ -74,7 +75,7 @@ if let Some(bar) = bars.on_command(ts, Some(mark))
 | `risk` | The risk limits, and the daily loss limit |
 | `margin` | Equity and the margin requirement, as the engine computes them |
 | `hours` | Whether a market is open, and the first bar after a closure |
-| `controls` | The decision that turns a target into an order, a close of every position, or nothing |
+| `controls` | The decision that turns a target into an order, a request to close every position, or nothing |
 
 Each module's own documentation describes its files.
 
@@ -93,4 +94,4 @@ API:
 
 ## License
 
-Apache License 2.0; see [`LICENSE`](../../LICENSE).
+The crate is licensed under the Apache License 2.0, whose text is in [`LICENSE`](../../LICENSE).

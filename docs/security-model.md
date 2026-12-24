@@ -11,20 +11,21 @@ finding.
 - [Keys and the host](#keys-and-the-host)
 - [Releases](#releases)
 
-The bot trades on a monkeytrading trading server, which the bot's configuration and commands call
+The bot trades on a Monkey Trading trading server, which the bot's configuration and commands call
 the node.
 
 ## The connection to the trading server
 
 Before any other call, the bot verifies the trading server's attestation against the release
-manifests its configuration names. The quote's certificate chain must reach a vendor root pinned in
-`engine-verify`, and the quote must match one of the releases. From then on, the bot accepts only
+manifests its configuration names. The attestation is a quote, a report that the processor signs.
+The quote's certificate chain must reach a vendor root pinned in `engine-verify`, and the quote must
+match one of the releases. From then on, the bot accepts only
 connections that present the TLS key the attestation names.
 
-Every call carries a fresh challenge. The bot uses an answer only once the attested enclave key's
-signature verifies, over the answer, the request and the challenge. The bot checks every frame of
-its stream connection against the attested signing key before it reads the frame. A production
-build refuses a mock attestation, an extra attestation root and a pinned TLS key.
+Every call carries a fresh challenge. The attested enclave key signs the answer, the request and the
+challenge together. The bot uses an answer only once that signature verifies. The bot checks every
+frame of its stream connection against the attested enclave address before it reads the frame. A
+production build refuses a mock attestation, an extra attestation root and a pinned TLS key.
 
 When an answer fails its signature check, the bot halts, exits with a non-zero status and leaves the
 accounts as they are. A stream connection that fails a check, or falls silent for longer than the
@@ -82,7 +83,7 @@ Known limits:
 - The console listens on every interface, on port 8443, unless `bind` sets another address. Anyone
   who can reach that port can try to log in.
 - Whoever holds the password controls every account the bot trades. They can start and stop accounts
-  and strategies, close every position, change strategy parameters within the bot's bounds, and
+  and strategies, close every position, change strategy parameters within the bot's limits, and
   declare, deposit, claim and withdraw. Claims and withdrawals still pay only each account's own
   address.
 

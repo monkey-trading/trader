@@ -1,18 +1,19 @@
 # trader
 
-The `trader` binary: it trades one or many accounts against a Monkey Trading trading server, funds
-them and withdraws from them on the custody chain, and serves the web console.
+The `trader` binary trades one or many accounts against a Monkey Trading trading server. It funds
+the accounts and withdraws from them on the custody chain, and it serves the web console.
 
 ## What it is for
 
-This crate does everything that involves the outside world: the trading server's API and public
-log, the account keys, the custody chain, the console's HTTPS server and the metrics listener. The
+This crate does everything that involves the outside world. That covers the trading server's API
+and public log, the account keys, the custody chain, the console's HTTPS server and the metrics
+listener. The
 decisions themselves, from bars to target positions to orders, come from
 [`trader-core`](../trader-core/README.md), which performs no input or output.
 
 The crate guarantees two properties. It acts only on answers and log messages signed by the
 enclave key that the server's verified attestation names, never on a key taken from the config.
-And every payout it requests goes to the account's own address: no command and no console route
+Every payout that it requests goes to the account's own address. No command and no console route
 can send funds anywhere else, and no route returns a key.
 
 [How the bot works](../../docs/how-it-works.md) describes its behaviour in full, and
@@ -109,16 +110,18 @@ The scenario scripts run the bot against a development trading server. Each need
 
 Each script ends with a line that begins `PASS:`.
 
-`scripts/demo-bots.sh` is not a scenario. It starts one bot on one development stack, which trades
-several accounts, each on its own strategy, behind one console. Their figures can then be watched
-after one login.
+`scripts/demo-bots.sh` is not a scenario. It starts one bot on one development stack. The bot
+trades several accounts, each on its own strategy, behind one console.
 
 - `start` writes a key for each account and one config, funds and declares the accounts, and runs
   the bot in the background.
-- `stop` ends exactly that bot.
+- `stop` ends exactly that bot, run as `DEMO_WORK_DIR=<directory> ./scripts/demo-bots.sh stop`.
+
+The script prints the console's address and password, so that the accounts' figures can be watched
+and managed after one login.
 
 The script's header lists the environment variables it reads.
 
 ## License
 
-Apache License 2.0; see [`LICENSE`](../../LICENSE).
+The crate is licensed under the Apache License 2.0, whose text is in [`LICENSE`](../../LICENSE).

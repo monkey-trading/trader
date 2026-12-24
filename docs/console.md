@@ -1,9 +1,9 @@
 # The console
 
 With a `[console]` section in its config, the bot serves a web console in a browser, over HTTPS,
-behind a login. The console shows the figures of every account that the bot trades, with controls
-to start, stop and close them. With a `[chain]` section as well, the console also funds the
-accounts and withdraws from them.
+behind a login. The console shows the figures of every account that the bot trades. Its controls
+start and stop each account, and close the account's positions. With a `[chain]` section as well,
+the console also funds the accounts and withdraws from them.
 
 This page describes what the console shows, what its controls do, how it is secured, and the API
 that the app uses.
@@ -44,8 +44,9 @@ shows:
   warm-up and its current target;
 - an equity curve of the last 24 hours, one point a minute.
 
-While the daily loss limit holds an account stopped, its status says until when, and the day's
-loss. The equity curve is kept in memory, so a restart starts it again.
+While the daily loss limit holds an account stopped, the account's status shows the day's loss, and
+the time until which the account stays stopped. The equity curve is kept in memory, so a restart
+starts it again.
 
 An account that could not start is listed as halted, with the reason and no figures or controls.
 When its key would not unlock, the console names the key file in place of an address. The totals
@@ -63,39 +64,40 @@ control that fails says so next to the control.
 ## Controls
 
 - **Start and stop** an account, or one of its strategies.
-- **Change a strategy's parameters** within the bounds that the config sets. The bot builds the
-  strategy afresh and warms its series up again from the server's marks history, so the strategy
+- **Change a strategy's parameters** within the limits that the config sets. The bot builds the
+  strategy afresh, and warms its series up again from the server's marks history. The strategy
   decides nothing until the warm-up is complete.
-- **Flatten** an account. The bot stops the account, waits for the log to pass its last order,
-  cancels its working orders and closes every position. The account cannot be started again until
-  the flatten has finished.
+- **Flatten** an account, which closes all its positions. The bot stops the account, waits for the
+  log to pass its last order, cancels its working orders and closes every position. The account
+  cannot be started again until all of that has finished.
 
-The bot acts on each request, and saves the controls in the data directory's `accounts/`
-directory, so a restart keeps an account stopped. If a stop cannot be saved, the stop still holds,
-and the console says that it was not saved.
+The bot acts on each request, and saves the controls in the data directory's `accounts/` directory.
+A restart therefore keeps an account stopped. If a stop cannot be saved, the stop still holds, and
+the console says that it was not saved.
 
 ## Funding
 
 With a `[chain]` section, the Funding page shows each account's eligibility declaration, wallet,
 balance, unclaimed MONKEY and withdrawals. It declares, deposits, claims and withdraws for the
-accounts you select, and shows each action's progress until its transactions land. The bot then
-unlocks the `[funding]` key when it starts, and exits if the key does not unlock.
+accounts you select, and shows each action's progress until its transactions land. With a `[chain]`
+section, the bot also unlocks the `[funding]` key when it starts. It exits if the key does not
+unlock.
 
 - Each action runs as a background job for each account named in the request, and the job ends
   once its transactions land. An account whose job has not ended cannot start another.
-- A declaration is refused unless it carries the statement of the declared class of client.
+- A declaration is rejected unless it carries the statement of the declared class of client.
 - A request never names a destination, so every payout goes to the account's own address. No route
   moves funds away from an account's own key, and no route returns a key.
 - The accounts listed are every account whose key unlocked, including those that could not start
-  because the server had not yet credited them. A bot none of whose accounts started still serves
-  them.
+  because the server had not yet credited them. The console still serves those accounts when none
+  of the bot's accounts started.
 - A job shows each transaction it sent and its state. Jobs are kept in memory, so a restart ends
-  them, and logs each one that had not ended. The figures then show what landed.
+  them. The restart logs each job that had not ended, and the figures then show what landed.
 - Four jobs can work at once. A job holds its place only while it signs, sends or follows a
   transaction, or while it asks the server something. Jobs that wait for a credit or a payout
   therefore do not hold up the short ones.
-- One key sends one transaction at a time, and one deposit from the funding key at a time sets and
-  spends its allowance.
+- One key sends one transaction at a time. Only one deposit from the funding key at a time sets the
+  funding key's allowance and spends it.
 - A transaction that is still pending when its job ends is followed to its receipt for an hour, and
   its row shows the outcome.
 

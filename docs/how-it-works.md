@@ -2,8 +2,9 @@
 
 This page describes what the bot does from the moment it starts until it stops. It covers how the
 bot checks the trading server, how it turns the server's public log into bars and orders, and how it
-paces its requests. It also covers what the bot does when it stops, or meets something it cannot
-follow, and the `trader accounts` commands that fund an account and withdraw from it.
+paces its requests. It also covers how the bot stops, and what it does when it meets something it
+cannot follow. Last, it covers the `trader accounts` commands that fund an account and withdraw
+from it.
 
 The [README](../README.md) shows how to run the bot, [Configuration](configuration.md) documents
 every setting, and [The console](console.md) describes the web console.
@@ -17,18 +18,19 @@ The trading server runs inside an enclave, a virtual machine whose memory the ho
 neither read nor alter. The enclave's processor signs an attestation, a report that identifies the
 exact code the enclave runs, the key it signs with, and the key its TLS connections present.
 
-Before it makes any other call, the bot reads the server's attestation and verifies it with the
+Before the bot makes any other call, it reads the server's attestation and verifies it with the
 engine's own `engine-verify` code, at the engine commit the bot pins. The report's certificate
-chain must end at a vendor root compiled into the bot. Its launch measurement must match one of the
-release manifests that the config names.
+chain must end at a vendor root, a certificate of the processor's maker that is compiled into the
+bot. The report's launch measurement, a hash of the code that the enclave started with, must match
+one of the release manifests that the config names.
 
 A development build can instead accept a development server's simulated attestation, which proves
 nothing. If the attestation does not verify, the bot raises a Critical alert and stops before it
 reads anything else.
 
-The enclave address that the attestation names is the only signing key that the bot accepts. The
-TLS key that it names is the only key that the bot's connections accept from then on. The signing
-key is never taken from the config.
+The bot accepts signatures only from the key that the attested enclave address identifies. The TLS
+key that the attestation names is the only key that the bot's connections accept from then on. The
+enclave address is never taken from the config.
 
 - Every REST call goes over TLS 1.3 to a server that holds the attested key. Each call carries a
   fresh random challenge, and the bot verifies the signed answer with the engine's `engine-wire`
@@ -69,8 +71,8 @@ its executions, before each decision to trade, and every minute.
 
 ## Requests, rate limits and nonces
 
-The bot's requests share a small pool of HTTP/1.1 connections that it keeps open. They are paced
-under the server's rate limits, which `[node.limits]` sets. When a burst of orders exceeds the
+The bot's requests share a small pool of HTTP/1.1 connections that it keeps open. The requests are
+paced under the server's rate limits, which `[node.limits]` sets. When a burst of orders exceeds the
 limits, the orders wait in the order in which their bars completed, rather than failing. Each order
 is signed only when the limits let it go.
 
@@ -84,7 +86,7 @@ Every signed request carries the account's next nonce, a counter that the server
   nonce again from the server.
 - Each account has at most one request outstanding at a time, so its nonces reach the server in
   order.
-- An order that the server refuses for its nonce never entered the log, for example because a
+- An order that the server rejects for its nonce never entered the log, for example because a
   withdrawal of the account used that nonce first. The bot then decides the account's target again,
   on the next nonce, once for that bar.
 
@@ -122,10 +124,11 @@ of the account that matches the log, and they set or refuse the order as follows
   margin requirement by the configured buffer, and its cash stays positive.
 - **Minimum hold.** A strategy does not close a position until it has been held for the minimum
   time.
-- **Trading hours.** The bot follows a market's hours as the engine prices it. A halt or a closure
-  leaves no order, and the first bar after one is treated as a gap.
+- **Trading hours.** The bot follows a market's hours as the engine prices it. While a market is
+  halted or closed, the bot sends no order in it. The first bar after a halt or a closure is treated
+  as a gap.
 
-Two changes to a traded market stop the accounts that trade that market, and leave the others
+These changes to a traded market stop the accounts that trade that market, and leave the others
 trading:
 
 - **A listing that gives the market a weekend margin.** The bot's margin requirement does not follow
@@ -133,12 +136,11 @@ trading:
 - **A fast-path vote that raises the market's margin bands.** The vote puts its stricter bands into
   the market's listing at once, with no listing for the bot to follow. The bot reads a market's
   bands only when it starts.
+- **A relisting that sets margin bands below the ones the bot holds,** on any slice of notional. The
+  engine keeps a restriction's stricter bands across a relisting, and the bot cannot tell whether
+  one still applies.
 
 A vote that the engine applies in full is a listing like any other, which the bot follows.
-
-A relisting may set margin bands below the ones the bot holds, on any slice of notional. That
-relisting also stops the accounts that trade the market. The engine keeps a restriction's stricter
-bands across a relisting, and the bot cannot tell whether one still applies.
 
 A share split in a traded market halts the bot, and so does a corporate action in a traded market
 that fails. A warm-up starts after the last step in the history of 40% down or 67% up, which only a
@@ -147,28 +149,31 @@ while it is stopped.
 
 Orders are signed market orders toward each strategy's target, on the account's next nonce, quoted
 at the last reference price. When the server declines an order, the bot logs the server's reason
-and tries again on the next bar. When the engine refuses a reversal as a whole, the bot sends it
-again as a reduce-only close followed by an opening order.
+and tries again on the next bar. The engine may reject the reversal of a position as a whole. The
+bot then sends it again as a reduce-only order that closes the position, followed by an opening
+order.
 
 The bot does not send an order for a bar that is more than half a minute behind the server's time.
 It measures that delay both by the time of the bar's stream message and by the server's time when
 the order would be sent.
 
 Nor does the bot send an order before the log has passed the expiry of the account's last order in
-that market. The same wait applies to any order that an earlier process may have signed. An order's
+that market. The bot also waits for the log to pass the expiry of any order that an earlier process
+may have signed for that account and market. An order's
 execution is therefore always in the position before the next decision. Orders expire 30 seconds
 after they are signed, and no order exceeds the engine's limit on a single instruction's size.
 
 ## Stopping
 
 On SIGINT or SIGTERM, the bot first waits until the log has passed every order that could still
-enter it, which takes at most 35 seconds. It then cancels each account's working orders. For an
+be executed. That wait takes at most 35 seconds plus `request_timeout`, which is 45 seconds by
+default. The bot then cancels each account's working orders. For an
 account with `close_on_stop`, it also closes the account's positions:
 
 - Each market is closed under its own strategy's maximum slippage, at the server's current
   reference price, which the bot reads again once its reading is two seconds old.
-- The server closes at most a billion units in one request. While a close leaves part of a position
-  open, the bot closes again on a fresh nonce, for at most a minute.
+- The server closes at most a billion units in one request. While closing leaves part of a
+  position open, the bot closes the rest on a fresh nonce, for at most a minute.
 - The server may reject a cancellation or a close for its nonce, or answer it with a request to try
   again later. The bot then signs it again once the server's hold has passed, up to three times in
   all.
@@ -207,8 +212,9 @@ they are for their owners to inspect. It raises a Critical alert and exits with 
   deposit that the server holds until the account declares its eligibility.
 
   The bot sends a deposit again only once the vault holds none of the transactions signed for it.
-  That must hold at a block by which another transaction has used the last one's nonce. A deposit
-  therefore never goes in twice, whatever the endpoints' receipts say.
+  The vault must hold none of them at a block by which another transaction has used the last one's
+  nonce. A deposit therefore never
+  goes in twice, whatever the endpoints' receipts say.
 - `claim` claims each account's MONKEY with the server's proof, through the vault's
   `claimEmissions`. With a `[claims]` section, `trader run` claims by itself once the unclaimed
   amount reaches a threshold.
@@ -260,8 +266,8 @@ export. A development build also reads a key from a file of hexadecimal characte
 key only as a signing key that erases its secret when it is dropped, and never prints it. A
 production build refuses the keys whose private keys this repository publishes for development.
 
-Release binaries and images are built with the `production` Cargo feature. That feature refuses to
-start with a config that only suits a development server. Such a config names a simulated
+Release binaries and images are built with the `production` Cargo feature. A build with that feature
+refuses to start with a config that only suits a development server. Such a config names a simulated
 attestation, an extra attestation root, a pinned TLS key, a hex key file, or a plain-HTTP chain
 endpoint.
 

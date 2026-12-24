@@ -46,8 +46,8 @@ knows, and say one thing.
 
 - **Context first, then what happens, then its consequence for the reader.** Put each in its own
   clause, and usually in its own sentence.
-- **At most 30 words a sentence.** Most sentences run 15 to 20. A sentence that needs more holds two
-  ideas, and becomes two sentences.
+- **At most 30 words a sentence.** Most sentences hold 15 to 20 words. A sentence that needs more
+  holds two ideas, and becomes two sentences.
 - **One condition per clause.** Never stack conditions in one sentence, as in
   `while … while … or while …` or `once … then … unless …`. Two conditions take two sentences, or a
   short list.
@@ -60,7 +60,8 @@ knows, and say one thing.
 - **No engine shorthand as nouns.** Write "closing a position", not "a close", and use the standard
   term from [Words to use](#words-to-use).
 - **Formal register.** Write "does not", "cannot" and "you would", never a contraction. Never write
-  "we" or "I".
+  "we" or "I", except for a security policy's commitments
+  ([A security policy](#a-security-policy-securitymd)).
 - **Introduce each code identifier in a full sentence.** Keep the identifier a reader meets in
   commands or output, and say what it is the first time: "Each command carries a sequence number,
   `seq`, which starts at 0."
@@ -69,14 +70,15 @@ knows, and say one thing.
 
 ### Before and after
 
-The owner's example above comes first. These pairs come from rewrites of this repository's pages.
+The owner's example above comes first. These pairs are adapted from rewrites of this repository's
+pages.
 
 | Before | After |
 |---|---|
-| A halt, for an answer or frame signed by another key, a log message or listing the bot cannot follow, or every account having stopped, changes nothing: no cancel and no close, so the accounts are left as they are for their users, with a Critical alert and a non-zero exit | The bot halts in any of these cases: it reads an answer or a stream message signed by another key; it meets a log message or a market listing that it cannot follow; every account has stopped. A halt changes nothing. The bot cancels no order and closes no position, and leaves the accounts as they are for their owners to inspect. |
-| On SIGINT or SIGTERM the bot cancels each account's resting orders and, with `close_on_stop`, closes its positions, which takes the log's wait of up to 45 seconds and then, for each account, about six requests (reads, a nonce, a cancel and a close) paced under the node's `[node.limits] per_ip`, 50 a second by default. | On SIGINT or SIGTERM, the bot cancels each account's working orders. For an account with `close_on_stop`, it also closes the positions. It first waits for the log to pass every order that could still enter it, which takes at most 35 seconds. It then sends about six requests for each account, paced under the server's `per_ip` limit, which is 50 requests a second by default. |
-| At this loss in a UTC day the account is flattened and stopped until the next day: `{ usd = "..." }`, above 0, or `{ equity_bps = ... }`, from 1 to 10,000 bps of the day's opening equity. | The loss in one UTC day at which the account's positions are closed and the account is stopped until the next day. It is `{ usd = "..." }`, above 0, or `{ equity_bps = ... }`, from 1 to 10,000 bps of the day's opening equity. |
-| Each account tracks its own nonce, moved on after an order the engine used, and read again from `/v1/accounts/{address}/nonce` after any refusal, rejection or unanswered order. | Each account tracks its own nonce, and moves it on after an order that the engine used. After any refusal, rejection, or order that received no answer, the bot reads the account's nonce again from the server. |
+| A halt, for an answer or frame signed by another key, a log message or listing the bot cannot follow, or every account having stopped, changes nothing: no cancel and no close, so the accounts are left as they are for their users, with a Critical alert and a non-zero exit | The bot halts when it reads an answer or a stream message signed by another key. It also halts when it meets a log message or a market listing that it cannot follow, or when every account has stopped. A halt changes nothing. The bot cancels no order and closes no position, and leaves the accounts as they are for their owners. It raises a Critical alert and exits with a non-zero status. |
+| On SIGINT or SIGTERM the bot cancels each account's resting orders and, with `close_on_stop`, closes its positions, which takes the log's wait of up to 45 seconds and then, for each account, about six requests (reads, a nonce, a cancel and a close) paced under the node's `[node.limits] per_ip`, 50 a second by default. | On SIGINT or SIGTERM, the bot cancels each account's working orders. For an account with `close_on_stop`, it also closes the positions. It first waits for the log, for up to 45 seconds. It then sends about six requests for each account, for the reads, the nonce, the cancellation and the close. The requests are paced under the server's `[node.limits] per_ip` limit, 50 a second by default. |
+| At this loss in a UTC day the account is flattened and stopped until the next day: `{ usd = "..." }`, above 0, or `{ equity_bps = ... }`, from 1 to 10,000 bps of the day's opening equity. | This value is the loss in one UTC day at which the account's positions are closed and the account is stopped until the next day. It is `{ usd = "..." }`, above 0, or `{ equity_bps = ... }`, from 1 to 10,000 bps of the day's opening equity. |
+| Each account tracks its own nonce, moved on after an order the engine used, and read again from `/v1/accounts/{address}/nonce` after any refusal, rejection or unanswered order. | Each account tracks its own nonce, and moves it on after an order that the engine used. After any refusal, rejection, or order that received no answer, the bot reads the account's nonce again from `/v1/accounts/{address}/nonce`. |
 
 ### Words to use
 
@@ -255,12 +257,17 @@ every true fact kept.
 
 ### A security policy (`SECURITY.md`)
 
-Its readers are a researcher deciding whether to report something, and a user deciding what the bot
-can be trusted for. It opens with where and how to report privately, what to include, and what not
-to do. It then says what happens next, what is in scope and what is not. It links
-`docs/security-model.md`, which says what each component is trusted for and its known limits.
+A security policy's readers are a researcher deciding whether to report something, and a user
+deciding what the bot can be trusted for. The policy opens with where and how to report privately,
+what to include, and what not to do. It then says what happens next, what is in scope and what is
+not. It links `docs/security-model.md`, which says what each component is trusted for and its known
+limits.
 
-Each limit in the security model is one item of one to three sentences. It says what an attacker or
+The policy speaks as "we" for the project's commitments: its response times, its handling of a
+report, disclosure and safe harbour. This is the one exception to the rule against "we".
+
+The security model opens with links to its sections, whatever its length. Each limit in the model
+is one item of one to three sentences. It says what an attacker or
 a failure can do, and what limits it. A rewrite keeps every limit with its exact value, and never
 softens or drops one to shorten the page.
 
@@ -374,5 +381,5 @@ against it.
 - [ ] A rewritten page keeps every fact, figure and limit of the page it replaces.
 - [ ] No sentence has more than 30 words, no paragraph or list item has more than five lines, and
   no sentence uses a contraction.
-- [ ] Read top to bottom as a stranger, every sentence is understood on the first reading. Cut every
-  sentence that reader would skip.
+- [ ] A stranger who reads the page top to bottom understands every sentence on the first reading.
+  Cut every sentence that reader would skip.
