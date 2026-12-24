@@ -19,11 +19,12 @@ the node.
 Before any other call, the bot verifies the trading server's attestation against the release
 manifests its configuration names. The quote's certificate chain must reach a vendor root pinned in
 `engine-verify`, and the quote must match one of the releases. From then on, the bot accepts only
-connections that present the TLS key the attestation names. Every call carries a fresh challenge,
-and the bot uses an answer only once the attested enclave key's signature over the answer, the
-request and the challenge verifies. The bot checks every frame of its stream connection against the
-attested signer before it reads the frame. A production build refuses a mock attestation, an extra
-attestation root and a pinned TLS key.
+connections that present the TLS key the attestation names.
+
+Every call carries a fresh challenge. The bot uses an answer only once the attested enclave key's
+signature verifies, over the answer, the request and the challenge. The bot checks every frame of
+its stream connection against the attested signing key before it reads the frame. A production
+build refuses a mock attestation, an extra attestation root and a pinned TLS key.
 
 When an answer fails its signature check, the bot halts, exits with a non-zero status and leaves the
 accounts as they are. A stream connection that fails a check, or falls silent for longer than the
@@ -47,10 +48,12 @@ Known limits:
 Every payout goes to the address of the account that signs it. The vault pays a claim or a
 withdrawal to the account it names, and the bot names only accounts whose keys it holds. The
 optional funding key pays gas and funds deposits through the vault's `depositFor`, and it never
-receives a payout. The bot estimates each transaction first and does not send one that would revert,
-and no transaction offers more than `max_fee_gwei` per unit of gas. A production build takes only
-`https://` chain endpoints. Logs and errors name an endpoint by its place in the configuration,
-because its URL may carry credentials.
+receives a payout.
+
+The bot estimates each transaction first, and does not send one that would revert. No transaction
+offers more than `max_fee_gwei` per unit of gas. A production build takes only `https://` chain
+endpoints. Logs and errors name an endpoint by its place in the configuration, because its URL may
+carry credentials.
 
 Known limits:
 
@@ -63,10 +66,12 @@ Known limits:
 The console serves HTTPS only, behind one login password. The bot generates the password on its
 first run, prints it once, and keeps only its Argon2id hash. The password is 26 random characters,
 or 130 bits. Each client, an IPv4 address or an IPv6 /64, may try to log in five times at once, and
-then once every 12 seconds. A session is a random token in an `HttpOnly`, `Secure`,
-`SameSite=Strict` cookie, which the bot holds only as its SHA-256 hash, and which lasts 12 hours.
-Every request that changes state, or opens the live feed, must come from the console's own origin.
-No route returns a key, and nothing the console can do moves funds away from an account's own key.
+then once every 12 seconds.
+
+A session is a random token in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie, which lasts 12
+hours. The bot holds the token only as its SHA-256 hash. Every request that changes state, or opens
+the live feed, must come from the console's own origin. No route returns a key, and nothing that the
+console can do moves funds away from an account's own key.
 
 Known limits:
 

@@ -89,10 +89,10 @@ cargo test -p trader --locked --features production --lib production_build
 - The first command runs the unit tests, and the integration tests against local stand-ins for the
   trading server and the chain. The stand-ins sign their answers and stream messages, and can
   inject faults.
-- The first command also runs `alloc`, which holds the memory allocations per log message to
-  their bound, and `hot_path`, which replays an hour of a synthetic log through 1,000 accounts and
-  holds the time per message and the memory per account to budgets. The second command prints
-  `hot_path`'s measurements. Run it on a quiet machine.
+- The first command also runs `alloc` and `hot_path`. `alloc` holds the memory allocations per log
+  message to their limit. `hot_path` replays an hour of a synthetic log through 1,000 accounts, and
+  holds the time per message and the memory per account to budgets.
+- The second command prints `hot_path`'s measurements. Run it on a quiet machine.
 - `production_build` checks what a production build refuses.
 
 The scenario scripts run the bot against a development trading server. Each needs what
@@ -109,10 +109,15 @@ The scenario scripts run the bot against a development trading server. Each need
 
 Each script ends with a line that begins `PASS:`.
 
-`scripts/demo-bots.sh` is not a scenario. It starts one bot on one development stack, trading several accounts each on its own
-strategy behind one console, so that their figures can be watched after one login: `start` writes a key for each
-account and one config, funds and declares the accounts, and runs the bot in the background, and `stop` ends exactly
-that bot. Its header lists the environment variables it reads.
+`scripts/demo-bots.sh` is not a scenario. It starts one bot on one development stack, which trades
+several accounts, each on its own strategy, behind one console. Their figures can then be watched
+after one login.
+
+- `start` writes a key for each account and one config, funds and declares the accounts, and runs
+  the bot in the background.
+- `stop` ends exactly that bot.
+
+The script's header lists the environment variables it reads.
 
 ## License
 

@@ -1,8 +1,9 @@
 # trader
 
 An open-source trading bot for [Monkey Trading](https://github.com/monkey-trading/engine). It runs
-technical trading strategies on one or many accounts, verifies every answer that the trading server
-signs before it acts on it, and serves a web console for watching and controlling the accounts.
+technical trading strategies on one or many accounts. It verifies every answer that the trading
+server signs before it acts on it, and it serves a web console for watching and controlling the
+accounts.
 
 Monkey Trading is a platform for trading contracts for difference against a house, whose rules are
 the public code of its engine. The bot trades through the same signed API as any other client. Each
@@ -29,18 +30,19 @@ which runs protocol version V86, and it supports trading servers built from that
 engine has no tagged releases yet.
 
 The bot uses that commit's own code to verify the server's attestation, to sign its requests, and to
-check every answer and stream message. A server whose request formats, signed answers or stream
-messages differ from that commit's refuses the bot's requests or fails the bot's checks, and the
-bot then stops rather than act on them.
+check every answer and stream message. A server may differ from that commit in its request
+formats, signed answers or stream messages. Such a server rejects the bot's requests or fails the
+bot's checks, and the bot then stops rather than act on them.
 
 ## How it works
 
 The trading server runs inside an enclave, a virtual machine whose memory the host machine can
-neither read nor alter, and publishes a log of every instruction it processes. Before the bot makes
-any other call, it verifies the enclave's attestation, a report signed by the processor that
-identifies the exact code the enclave runs and the key it signs with. From then on, the bot accepts
-an answer or a log message only if that key signed it. An answer signed by any other key stops the
-bot.
+neither read nor alter. The server publishes a log of every instruction it processes.
+
+Before the bot makes any other call, it verifies the enclave's attestation. The attestation is a
+report signed by the processor, which identifies the exact code the enclave runs and the key it
+signs with. From then on, the bot accepts an answer or a log message only if that key signed it. An
+answer signed by any other key stops the bot.
 
 The bot builds bars of each market's reference price from the public log, and gives each completed
 bar to the strategies that trade the market. Each strategy computes a target position: long, short
@@ -83,9 +85,9 @@ The last command prints `trader 0.1.0`. The bot embeds the web console's files f
 that says so.
 
 A build for real funds uses the `production` feature, as the published binaries and image do. A
-production build refuses at startup a config that suits only a development server: a simulated
-attestation, an extra attestation root, a pinned TLS key, a plain hexadecimal key file, or a chain
-endpoint over plain HTTP.
+production build refuses to start with a config that suits only a development server. Such a
+config names a simulated attestation, an extra attestation root, a pinned TLS key, a plain
+hexadecimal key file, or a chain endpoint over plain HTTP.
 
 ```shell
 cargo build --release --locked -p trader --features production
@@ -147,10 +149,11 @@ cargo run -p trader -- run --config bot.toml
 `<url>` is the `url` that the script printed, and `<address>` is the account's address, which
 `trader addresses --config bot.toml` prints. The server holds the deposit until the declaration is
 recorded, and credits it a few seconds later. A bot started before the credit exits with
-`no account can start`, and can be started again once the account is credited. The bot logs
-`started accounts=1 failed=0`, warms up its bars from the server's history, and then sends an order
-each time its target changes. Press Ctrl-C to stop it, which cancels the account's working orders
-and closes its position.
+`no account can start`, and can be started again once the account is credited.
+
+The bot logs `started accounts=1 failed=0`, and warms up its bars from the server's history. It then
+sends an order each time its target changes. Press Ctrl-C to stop it, which cancels the account's
+working orders and closes its position.
 
 `./scripts/dev-trade-one.sh` runs this whole path for fifteen minutes and checks the account's
 executions against the bot's log, and `./scripts/dev-trade-many.sh` does the same for twenty
@@ -274,8 +277,8 @@ WantedBy=multi-user.target
 On SIGINT or SIGTERM, the bot cancels each account's working orders and, for an account with
 `close_on_stop`, closes its positions. It first waits for the log to pass every order that could
 still enter it, which takes at most 35 seconds. It then sends about six requests for each account,
-for the reads, the nonce, the cancellation and the close, paced under the server's `per_ip` limit,
-which is 50 requests a second by default.
+for the reads, the nonce, the cancellation and the close. The requests are paced under the server's
+`per_ip` limit, which is 50 requests a second by default.
 
 Give the bot 60 seconds to stop, plus six requests for each account at the `per_ip` rate. For 1,000
 accounts at the default rate, that is 300 seconds, which the Docker and systemd examples above
@@ -325,11 +328,12 @@ declarations, deposits, trading, MONKEY claims through a funding key, and a with
 chain.
 
 `DEMO_WORK_DIR=<new directory> DEMO_NODE_FILE=<file> ./scripts/demo-bots.sh start` starts one bot on a
-development stack that trades five funded and declared accounts, each on its own strategy, behind one console
-on port 4101, so that their figures can be watched and managed after one login. The script prints the
-console's address and password. The file holds the `[node]` section that `dev-stack.sh` prints, and
-the script's header lists the other settings it reads. `DEMO_WORK_DIR=<directory> ./scripts/demo-bots.sh
-stop` ends exactly that bot.
+development stack. The bot trades five funded and declared accounts, each on its own strategy,
+behind one console on port 4101. Their figures can then be watched and managed after one login.
+
+The script prints the console's address and password. The file holds the `[node]` section that
+`dev-stack.sh` prints, and the script's header lists the other settings it reads.
+`DEMO_WORK_DIR=<directory> ./scripts/demo-bots.sh stop` ends exactly that bot.
 
 ### The console
 
@@ -340,11 +344,12 @@ Open `https://<host>:8443`, check that the certificate your browser shows has th
 sign in.
 
 The console shows every account and the totals across them. It starts and stops accounts and
-their strategies, changes strategy parameters within the bounds that the config sets, and closes
+their strategies, changes strategy parameters within the limits that the config sets, and closes
 every position of an account. With a `[chain]` section, it also declares, deposits, claims and
-withdraws for the accounts. Nothing it can do moves funds away from an account's own key, and no
-route returns a key. [The console](docs/console.md) describes its pages, controls, security and
-API.
+withdraws for the accounts. Nothing that the console can do moves funds away from an account's own
+key, and no route returns a key.
+
+[The console](docs/console.md) describes its pages, controls, security and API.
 
 ## Testing
 

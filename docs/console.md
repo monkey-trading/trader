@@ -1,10 +1,12 @@
 # The console
 
-With a `[console]` section in its config, the bot serves a web console: the figures of every
-account it trades, and controls to start, stop and close them, in a browser, over HTTPS, behind a
-login. With a `[chain]` section as well, the console also funds the accounts and withdraws from
-them. This page describes what the console shows, what its controls do, how it is secured, and
-the API that the app uses.
+With a `[console]` section in its config, the bot serves a web console in a browser, over HTTPS,
+behind a login. The console shows the figures of every account that the bot trades, with controls
+to start, stop and close them. With a `[chain]` section as well, the console also funds the
+accounts and withdraws from them.
+
+This page describes what the console shows, what its controls do, how it is secured, and the API
+that the app uses.
 
 ## Signing in
 
@@ -15,8 +17,10 @@ On its first run, the bot generates a self-signed certificate and a login passwo
 certificate and its key in the console's data directory, prints the password once, and keeps only
 an Argon2id hash of the password, in `login.argon2`. Every start prints the certificate's SHA-256
 fingerprint. Open the console, check that the certificate your browser shows has that fingerprint,
-and sign in with the password. To get a new password, delete `login.argon2` and restart the bot.
-`[console] tls` serves a certificate and key of your own in place of the generated pair.
+and sign in with the password.
+
+To get a new password, delete `login.argon2` and restart the bot. `[console] tls` serves a
+certificate and key of your own in place of the generated pair.
 
 **The console's controls can stop and close every account the bot trades. Keep the password
 secret, and compare the certificate's fingerprint before you sign in, because a server that
@@ -51,9 +55,10 @@ Every figure comes from the trading server's verified answers. The console reads
 `[console] refresh_interval`, five seconds by default, through the same paced connections that the
 bot trades over. Its reads use at most half of the server's per-address rate limit, so that orders
 always have the rest. With many accounts, a round of reads therefore takes longer. An answer signed
-by another key stops the bot, as it does for the bot's own reads. Figures update in the browser
-over a WebSocket feed, which sends what has changed once a second. A control that fails says so
-next to the control.
+by another key stops the bot, as it does for the bot's own reads.
+
+Figures update in the browser over a WebSocket feed, which sends what has changed once a second. A
+control that fails says so next to the control.
 
 ## Controls
 
@@ -87,8 +92,8 @@ unlocks the `[funding]` key when it starts, and exits if the key does not unlock
 - A job shows each transaction it sent and its state. Jobs are kept in memory, so a restart ends
   them, and logs each one that had not ended. The figures then show what landed.
 - Four jobs can work at once. A job holds its place only while it signs, sends or follows a
-  transaction, or asks the server something, so jobs that wait for a credit or a payout do not hold
-  up the short ones.
+  transaction, or while it asks the server something. Jobs that wait for a credit or a payout
+  therefore do not hold up the short ones.
 - One key sends one transaction at a time, and one deposit from the funding key at a time sets and
   spends its allowance.
 - A transaction that is still pending when its job ends is followed to its receipt for an hour, and
@@ -130,11 +135,12 @@ The app uses a JSON API under `/api`, and every route but `POST /api/login` need
 
 Whole numbers are JSON numbers, and decimal amounts are strings. The list of accounts and the live
 feed carry only the newest point of each equity curve, which a client appends to the curve it read.
+
 A refusal's body is `{"error": "<message>", "code": "<code>"}`. A client matches on the code, such
 as `session_required`, `foreign_origin`, `rate_limited`, `body_timeout`, `flatten_in_progress`,
 `account_halted` or `out_of_bounds`, and shows the message. An account that could not start
-carries a code that says why: `key_locked`, `account_refused`, `account_unread`, `no_balance`,
-`position_elsewhere`, `controls_unreadable` or `market_unsupported`.
+carries a code that says why. That code is `key_locked`, `account_refused`, `account_unread`,
+`no_balance`, `position_elsewhere`, `controls_unreadable` or `market_unsupported`.
 
 ## The app
 

@@ -3,9 +3,10 @@
 `trader run` and `trader accounts` read one TOML file, named by `--config` or, without it, by the
 `CONFIG_PATH` environment variable. The bot checks the whole file when it starts, and refuses to
 start on any error. Every section refuses a key it does not recognise, so a misspelt key stops the
-bot rather than leaving a default in place. Relative paths are read from the config file's
-directory. [`config/example.toml`](../config/example.toml) is a complete config with a comment on
-each key.
+bot rather than leaving a default in place.
+
+Relative paths are read from the config file's directory.
+[`config/example.toml`](../config/example.toml) is a complete config with a comment on each key.
 
 A production build is built with the `production` Cargo feature, as the published binaries and
 image are. It refuses every value that this page marks as **development build only**.
@@ -38,9 +39,11 @@ the bot's connections accept from then on. The signer is never a config value.
 `type = "sev_snp"` verifies an AMD SEV-SNP report, as the engine's `engine verify-attestation`
 command does. The report's certificate chain must end at a vendor root compiled into the bot. Its
 launch measurement, guest policy, reported TCB version and configuration hash must match one of the
-release manifests listed below. The bot fetches the certificate chain and revocation list from the
-server, at `GET /v1/attestation/collateral`. Fetching them from the server adds no trust, because
-the bot checks them against the compiled-in roots.
+release manifests listed below.
+
+The bot fetches the certificate chain and revocation list from the server, at
+`GET /v1/attestation/collateral`. Fetching them from the server adds no trust, because the bot
+checks them against the compiled-in roots.
 
 | Key | Required | Meaning |
 | --- | --- | --- |
@@ -198,9 +201,9 @@ config has `[claims]`, or has both `[console]` and `[chain]`.
 ## `[claims]`
 
 Claims each account's MONKEY while `trader run` runs, once the account's unclaimed amount reaches
-the threshold. It needs `[chain]`. Each pass checks 64 accounts at a time. When an account is
-waiting for the vault to record a checkpoint, the pass holds that batch for up to five minutes, and
-then raises the alert `monkey_claim_waiting` for an account that is still waiting.
+the threshold. It needs `[chain]`. Each pass checks 64 accounts at a time. An account may be waiting
+for the vault to record a checkpoint. The pass then holds that batch for up to five minutes, and
+raises the alert `monkey_claim_waiting` for an account that is still waiting.
 
 | Key | Required | Meaning |
 | --- | --- | --- |
