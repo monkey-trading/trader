@@ -205,8 +205,8 @@ Put these files in `/etc/trader`:
   [Configuration](docs/configuration.md) documents every key.
 - The release manifest of the engine release that the server runs, as that release publishes it,
   named in `[node.attestation] releases`. A release manifest identifies the code that a release
-  runs. The bot verifies the server's attestation against it before anything else, and trusts no
-  other signing key.
+  runs. The bot verifies the server's attestation against that manifest before anything else, and
+  trusts no other signing key.
 - The account keys, as encrypted keystores in the format that wallets export, and the files that
   hold their passwords.
 

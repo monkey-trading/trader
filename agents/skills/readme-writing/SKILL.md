@@ -380,10 +380,10 @@ limits are orders left behind by a kill during the stop, and withdrawals waiting
 ## Check before it lands
 
 A reviewer reads every passage that a change adds or edits on a public page against this list. A
-dropped or changed fact, figure or limit is at least High. Any other passage that fails an item is
-at least a Medium finding, and keeps a higher grade when it also breaks another rule for public
-text. A page that a change rewrites whole is read whole. The rest of a page that
-a change only touches is not a finding against it.
+dropped or changed fact, figure, command, limit, warning or heading is at least High. Any other
+passage that fails an item is at least a Medium finding, and keeps a higher grade when it also
+breaks another rule for public text. A page that a change rewrites whole is read whole. The rest of
+a page that a change only touches is not a finding against it.
 
 - [ ] The first line says what this is, in words a stranger understands.
 - [ ] A reader can find their case from the headings alone.
@@ -399,7 +399,8 @@ a change only touches is not a finding against it.
 - [ ] The length is within the target, or the excess has moved to a linked page.
 - [ ] Every sentence names its subject, holds one idea and one condition, and uses the words in
   [Words to use](#words-to-use). No sentence compresses a condition into an aside.
-- [ ] A rewritten page keeps every fact, figure and limit of the page it replaces.
+- [ ] A rewritten page keeps every fact, figure, command, limit, warning and heading of the page it
+  replaces.
 - [ ] Every commit hash in prose is a link to the commit.
 - [ ] No sentence names a competitor or a product that the design is modelled on. No sentence says
   what a strategy earns, or whether it has an edge.

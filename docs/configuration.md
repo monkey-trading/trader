@@ -37,8 +37,8 @@ server a node.
 | Key | Required | Meaning |
 | --- | --- | --- |
 | `url` | Yes | The server's API, as `https://host:port`, with no path. |
-| `chain_id` | Yes | The id of the custody chain, which every signature names. It is the server's `[custody] chain_id`. |
-| `vault` | Yes | The address of the custody vault, which every signature names. It is the server's `[custody] vault`. |
+| `chain_id` | Yes | The id of the custody chain, the blockchain on which the vault runs. Every signature names it. It is the server's `[custody] chain_id`. |
+| `vault` | Yes | The address of the custody vault, the contract that holds the accounts' USDC. Every signature names it. It is the server's `[custody] vault`. |
 | `request_timeout` | No, `"10s"` | How long one call to the server may take, including the connection. It must be above zero. |
 | `stream_timeout` | No, `"30s"` | The longest silence on the log stream before the bot reconnects. The server sends a heartbeat every few seconds. It must be above zero. |
 | `tls_key_sha256` | No | **Development build only.** The SHA-256 hash of the server's TLS key, its DER-encoded SubjectPublicKeyInfo, as 64 hexadecimal characters with or without `0x`. It is for a server whose certificate no public certificate authority has signed, such as a development server. Without it, the server's certificate must chain to a public root. |
@@ -99,9 +99,9 @@ value.
 withdrawals. An account's volume tier is the level that its trading volume reaches, and the server's
 tier table names a request rate for each tier.
 
-- The server admits a credited account at the rate that its tier table names for the account's
-  volume tier. The account's `volume.requests_per_second` shows that rate, which is 2 a second at
-  tier 0 on the production settings.
+- The server admits a credited account at the rate that the server's tier table names for the
+  account's volume tier. The account's `volume.requests_per_second` shows that rate, which is 2 a
+  second at tier 0 on the production settings.
 - Where the tier table names no rate, the server admits the account at its own `api.per_account`
   rate. The server does the same for an account that it has never credited.
 - When the bot's accounts are admitted at different rates, set `per_second` to the lowest of them.
@@ -207,7 +207,7 @@ This section sets how large a new position is, for every account that does not s
 
 A market's margin bands set its margin rate for each slice of a position's notional value, and the
 first band sets the market's maximum leverage. The server also holds an account to the margin floor
-of its volume tier.
+of its volume tier, the lowest margin rate that the tier allows.
 
 - On the production settings, that floor limits a position to 20 times leverage at tier 0, and 50
   times at tier 1.
@@ -248,7 +248,7 @@ password variable that is set only where you run `trader accounts` is therefore 
 
 | Key | Required | Meaning |
 | --- | --- | --- |
-| `rpc` | Yes | One or more JSON-RPC endpoints, tried in order. A request that reads the chain moves to the next endpoint when one fails, and every transaction is sent to each endpoint. Each is an `https://` URL or, in a **development build only**, an `http://` URL on this machine, such as a local chain's. The bot never prints a URL that may carry a provider's API key. Its logs name an endpoint by its position in this list. |
+| `rpc` | Yes | One or more JSON-RPC endpoints, tried in order. A request that reads the chain moves to the next endpoint when one fails, and every transaction is sent to each endpoint. Each must be an `https://` URL. A **development build only** also accepts an `http://` URL on this machine, such as a local chain's. The bot never prints a URL that may carry a provider's API key. Its logs name an endpoint by its position in this list. |
 | `rpc_timeout` | No, `"10s"` | How long one RPC request may take. It must be above zero. |
 | `receipt_timeout` | No, `"5m"` | How long a sent transaction may take to be mined. It must be above zero. |
 | `settle_timeout` | No, `"30m"` | How long the bot waits for the server to credit a deposit, approve a withdrawal and authorise it. Run the command again to continue waiting. It must be above zero. |
@@ -275,9 +275,9 @@ vault pays the account. Without this section, each account pays its own gas.
 
 ## `[claims]`
 
-With this section, `trader run` claims each account's MONKEY by itself. It claims once the
-account's unclaimed amount reaches the threshold. The section needs `[chain]`. Every `interval`, the
-bot makes a pass over the accounts, which checks them in batches of 64.
+With this section, `trader run` claims each account's MONKEY, the platform's token, by itself. It
+claims once the account's unclaimed amount reaches the threshold. The section needs `[chain]`. Every
+`interval`, the bot makes a pass over the accounts, which checks them in batches of 64.
 
 A checkpoint is a record of the server's state that the vault stores, and a claim is proven against
 one. An account may be waiting for the vault to record a checkpoint. The pass then holds the

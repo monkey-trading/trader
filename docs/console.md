@@ -90,7 +90,8 @@ same paced connections that the bot trades over. Those requests use at most half
 per-address rate limit, so that orders always have the rest. With many accounts, a round of requests
 therefore takes longer.
 
-An answer signed by another key stops the bot, as it does for the bot's own requests.
+An answer signed by any key other than the trading server's verified signing key stops the bot, as
+it does for the bot's own requests.
 
 Figures update in the browser over a WebSocket feed, which sends what has changed once a second. A
 control that fails says so next to the control.
@@ -147,7 +148,7 @@ The bot exits if the key does not unlock.
 
 While the console is open, the bot fetches the funding figures in the background, using at most a
 quarter of the server's per-address rate limit. It fetches first the accounts that it has never
-fetched, and those that a job has changed. The console answers from the figures that it fetched
+fetched, and those that a job has changed. The console answers from the figures that the bot fetched
 last.
 
 ## Security

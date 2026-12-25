@@ -250,7 +250,9 @@ they are for their owners to inspect. It raises a Critical alert and exits with 
 
 `trader accounts` acts for every account in the config, or for each one that `--account` names. The
 eligibility declaration is the statement of an account's class of client that the server requires
-before it credits a deposit. MONKEY is the platform's token.
+before it credits a deposit. MONKEY is the platform's token. The vault is the contract that holds
+the accounts' USDC on the custody chain, a blockchain on which every transaction pays gas, a fee in
+ether. The optional funding key, which `[funding]` names, can pay that gas and fund deposits.
 
 - `status` shows each account's eligibility declaration, wallet, balance, unclaimed MONKEY and
   withdrawals.
@@ -297,8 +299,12 @@ the request again within the action's deadline.
 
 A withdrawal that the server asked to retry later is the exception. The bot sends that withdrawal
 again on the same nonce, which the server accepts at most once. If that nonce is then stale, the bot
-reports an error rather than signing again, because the server may already hold the request. When an
-answer never arrives, the bot checks the server's record before it asks again.
+reports an error rather than signing again, because the server may already hold the request.
+
+When a declaration receives no answer, the bot reads the account's recorded declaration before it
+asks again. When a withdrawal request receives no answer, the command ends with an error, because
+the request may still enter the log until it expires. Check `trader accounts status` before you ask
+again.
 
 A command fails when the action of any account failed, including a rejected declaration. The bot
 unlocks the funding key only for the actions that the funding key pays for.

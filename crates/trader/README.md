@@ -69,6 +69,8 @@ command reads `--config`, or the file that `CONFIG_PATH` names. The `accounts` c
 
 ## Layout
 
+The config and the code call a running trading server a node.
+
 | Module | Responsibility |
 | --- | --- |
 | `config` | The config file's sections, their checks, and what only a development build accepts |
