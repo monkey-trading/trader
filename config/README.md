@@ -1,8 +1,8 @@
 # config
 
-This directory holds the bot's example configuration. [`example.toml`](example.toml) is a complete config for
-`trader run` and `trader accounts`, with a comment on every key. The config tests load it, so that
-it always parses.
+This directory holds the bot's example configuration. [`example.toml`](example.toml) is a complete
+config for `trader run` and `trader accounts`, with a comment on every key. The config tests load
+it, so that it always parses.
 
 ## Using it
 
@@ -36,7 +36,7 @@ Every section refuses a key it does not recognise, so a misspelt key stops the b
 | `[state]` | Where each account's daily loss and position opening times are kept across restarts |
 | `[[account]]`, `[[account_dir]]` | Each account's key, the markets it trades and a strategy in each |
 | `[sizing]`, `[risk]` | Position size, leverage and the risk limits, for every account that does not set its own |
-| `[chain]`, `[funding]`, `[claims]` | The custody chain, a key that pays gas, and automatic MONKEY claims |
+| `[chain]`, `[funding]`, `[claims]` | The custody chain, a key that pays gas, and automatic claims of MONKEY, the platform's token |
 | `[console]` | The web console's address, data directory and certificate |
 | `[logging]`, `[metrics]` | The log level and a loopback Prometheus listener |
 

@@ -43,10 +43,15 @@ margin requirement is the equity that the engine requires the account to hold ag
 positions, and the margin level is equity divided by that requirement.
 
 The profit fee is the share of a closing trade's profit that the engine charges. MONKEY is the
-platform's token, and an account's entitlement is the MONKEY that the account may claim.
+platform's token. An account's entitlement is all the MONKEY allocated to the account so far,
+including what it has already claimed.
 
 When an account's margin level falls below 0.5, the engine closes out the account. The engine closes
 the account's positions one at a time until the margin level is back at 0.5 or above.
+
+A bar is the last reference price in a window of fixed length, and each strategy reads a series of
+bars. Before a strategy can decide, it needs past bars. The bot loads them in a warm-up, from the
+server's marks history, the server's record of each market's reference price.
 
 The overview lists every account in the config, in the config's order, and the totals across all
 accounts. For each account, the overview shows these figures:
@@ -93,9 +98,8 @@ control that fails says so next to the control.
 
 - **Start and stop** an account, or one of its strategies.
 - **Change a strategy's parameters** within the limits that the config sets. The bot builds the
-  strategy afresh. It warms the strategy's series up again from the server's marks history, the
-  server's record of each market's reference price. The strategy decides nothing until the warm-up
-  is complete.
+  strategy afresh, and warms its series up again from the server's marks history. The strategy
+  decides nothing until the warm-up is complete.
 - **Flatten** an account, which closes all its positions. The bot stops the account, waits for the
   log to pass its last order, cancels its working orders and closes every position. The account
   cannot be started again until the bot has finished all of these steps.
@@ -130,7 +134,8 @@ The bot exits if the key does not unlock.
   because the server had not yet credited them. The console still serves every listed account when
   none of the bot's accounts started.
 - A job shows each transaction it sent and its state. Jobs are kept in memory, so a restart ends
-  them. The restart logs each job that had not ended, and the figures then show what landed.
+  them. When the bot restarts, it logs each job that had not ended, and the figures then show what
+  landed.
 - Four jobs can work at once. A job holds its place only while it signs, sends or follows a
   transaction, or while it asks the server something. Jobs that wait for a credit or a payout
   therefore do not hold up the short ones.

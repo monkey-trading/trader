@@ -36,8 +36,8 @@ the table lists.
 | `ema_crossover` | Exponential moving averages over `fast` and `slow` bars | While the fast average is above the slow one | While the fast average is below the slow one | While the two averages are equal |
 | `macd` | The MACD line, the difference of two exponential averages, and its signal line | While the MACD line is above its signal line | While it is below | While the two lines are equal |
 | `rsi_reversion` | The relative strength index over `period` bars, with Wilder's smoothing | When the index falls to `oversold` | When the index rises to `overbought` | When the index reaches `exit` |
-| `bollinger_reversion` | Bollinger bands, `width` standard deviations around the average of `period` closes | On a close below the lower band | On a close above the upper band | On a close that reaches the middle band |
-| `donchian_breakout` | The highest and lowest of the previous closes | On a close above the highest of the previous `entry` closes | On a close below their lowest | A long position on a close below the lowest of the previous `exit` closes, and a short one on a close above their highest |
+| `bollinger_reversion` | Bollinger bands, `width` standard deviations around the average of `period` closes | On a closing price below the lower band | On a closing price above the upper band | On a closing price that reaches the middle band |
+| `donchian_breakout` | The highest and lowest of the previous closes | On a closing price above the highest of the previous `entry` closing prices | On a closing price below their lowest | A long position goes flat when a bar closes below the lowest of the previous `exit` closing prices, and a short one when a bar closes above their highest |
 
 Each indicator is updated in constant time per bar, from a fixed window. The strategies' tests
 check them against answers worked out independently of the code.

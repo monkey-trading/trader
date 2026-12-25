@@ -53,10 +53,13 @@ Known limits:
 
 ## The custody chain and funding
 
+The custody chain is the blockchain on which the vault runs, and the vault is the contract that
+holds the accounts' USDC. Every transaction on the chain costs gas, a fee paid in ether.
+
 Every payout goes to the address of the account that signs it. The vault pays a claim or a
 withdrawal to the account it names, and the bot names only accounts whose keys it holds. The
-optional funding key pays gas and funds deposits through the vault's `depositFor`, and it never
-receives a payout.
+optional funding key is a key that the configuration names to pay gas and fund deposits through the
+vault's `depositFor`. It never receives a payout.
 
 The bot estimates each transaction first, and does not send one that would revert. No transaction
 offers more than `max_fee_gwei` per unit of gas. A production build takes only `https://` chain
@@ -90,9 +93,9 @@ Known limits:
 - The console listens on every interface, on port 8443, unless `bind` sets another address. Anyone
   who can reach that port can try to log in.
 - Whoever holds the password controls every account the bot trades. They can start and stop accounts
-  and strategies, close every position, change strategy parameters within the bot's limits, and
-  declare, deposit, claim and withdraw. Claims and withdrawals still pay only each account's own
-  address.
+  and strategies, close every position, and declare, deposit, claim and withdraw. They can also
+  change strategy parameters within the ranges that each strategy's `bounds` key sets in the
+  configuration. Claims and withdrawals still pay only each account's own address.
 
 ## Keys and the host
 
@@ -100,6 +103,7 @@ The bot reads each key from an encrypted keystore, and unlocks it once at startu
 key only as a signing key, which zeroes its secret when it is dropped. The bot never prints a key. A
 production build refuses a plain hex key, and the keys this repository publishes for development.
 Prometheus metrics, which name the accounts and their equity, are served only on a loopback address.
+An account's equity is its cash plus the profit or loss of its open positions.
 
 Known limits:
 

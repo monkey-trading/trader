@@ -26,12 +26,14 @@ account in its config over a single connection to the server's public log.
 
 ## Status
 
-The bot has not been released, and has never held real funds.
+The bot has not been released, and has never held real funds. The custody vault is the contract that
+holds the accounts' USDC, and MONKEY is the platform's token. An account's eligibility declaration
+is the statement of its class of client that the server requires before it credits a deposit.
 
 | Part | State |
 | --- | --- |
 | Trading | Runs end to end against a development trading server, with one account or many |
-| Deposits, claims of MONKEY (the platform's token) and withdrawals | Run against a local chain with the custody vault, the contract that holds the accounts' USDC |
+| Deposits, MONKEY claims and withdrawals | Run against a local chain with the custody vault |
 | Web console | Runs against a development trading server |
 | Releases | No version has been tagged yet, so the bot is built from source |
 
@@ -134,7 +136,7 @@ as `ghcr.io/monkey-trading/trader:<tag>` for both platforms. All of them are pro
 | --- | --- |
 | `trader run` | Trades the configured accounts until stopped, and serves the console. Example: `trader run --config /etc/trader/trader.toml` |
 | `trader addresses` | Prints the address of every account in the config, for funding and declaring them. Example: `trader addresses --config trader.toml` |
-| `trader accounts` | Shows each account's status, records its eligibility declaration (its statement of its class of client), deposits USDC, claims MONKEY and withdraws. Example: `trader accounts --config trader.toml status` |
+| `trader accounts` | Shows each account's status, records its eligibility declaration, deposits USDC, claims MONKEY and withdraws. Example: `trader accounts --config trader.toml status` |
 
 | Part | Purpose |
 | --- | --- |
@@ -166,8 +168,7 @@ hexadecimal characters as a key. The config names such a file as
 `key = { type = "hex_file", path = "account.hex" }`.
 
 Then fund the account through the development server's deposit route, and record its eligibility
-declaration. The declaration is the statement of the account's class of client that the server
-requires before it credits a deposit. Then start the bot:
+declaration. Then start the bot:
 
 ```shell
 curl -sk <url>/v1/dev/deposit -H 'content-type: application/json' \
@@ -291,23 +292,25 @@ WantedBy=multi-user.target
 On SIGINT or SIGTERM, the bot cancels each account's working orders. For an account with
 `close_on_stop`, it also closes the positions.
 
-The bot first waits for the log to pass every order that could still be executed. `request_timeout`
-is how long one call to the server may take, 10 seconds by default. The wait takes at most 35
-seconds plus `request_timeout`, which is 45 seconds with the default. The bot then sends about six
-requests for each account. They read the account and its nonce, cancel its orders and close its
-positions.
+The bot first waits for the log to pass every order that could still be executed.
+`[node] request_timeout` is how long one call to the server may take, 10 seconds by default. The
+wait takes at most 35 seconds plus `request_timeout`, which is 45 seconds with the default. The bot
+then sends about six requests for each account. They read the account and its nonce, cancel its
+orders and close its positions.
 
-The requests are paced under the server's `per_ip` limit, 50 requests a second by default. Give the
-bot 60 seconds to stop, plus six requests for each account at the `per_ip` rate. For 1,000 accounts
-at the default rate, that is 180 seconds, which the Docker and systemd examples above allow. A bot
-with one account needs only the log's wait and about six requests.
+The requests are paced under the server's limit, `[node.limits] per_ip`, 50 requests a second by
+default. With the default `request_timeout`, give the bot 60 seconds to stop, plus six requests for
+each account at the `per_ip` rate. For 1,000 accounts at the default rate, that is 180 seconds,
+which the Docker and systemd examples above allow. A bot with one account needs only the log's wait
+and about six requests.
 
 **A kill in the middle of the stop leaves the accounts that the stop had not reached with their
 working orders and positions, and nothing reports which accounts those are. Before the next start,
 read them with `trader accounts status`.**
 
-The bot exits with a non-zero status when it halts, for example when an answer fails its signature
-check, and leaves the accounts as they are for you to inspect. A supervisor that restarts the bot
+The bot halts in the cases that [Halting](docs/how-it-works.md#halting) lists, such as an answer that
+fails its signature check. A halt leaves the accounts as they are for you to inspect, and the bot
+exits with a non-zero status. A supervisor that restarts the bot
 on failure resumes trading without that inspection.
 
 ### Funding an account
@@ -323,23 +326,21 @@ trader accounts --config bot.toml claim
 trader accounts --config bot.toml withdraw --amount 250
 ```
 
-The `status` command shows each account's declaration, wallet, balance, unclaimed MONKEY and
-withdrawals. A deposit comes from the account's own wallet, unless the funding key pays it as the
-next paragraph describes. Every claim and withdrawal pays the account's own address.
-[Funding commands](docs/how-it-works.md#funding-commands) describes each command.
-
 An optional `[funding]` key pays the gas for every account's claims and withdrawals, and
 `deposit --from-funding` deposits from its wallet through the vault's `depositFor`. The funding key
 never receives a payout. Without it, each account needs ether for its own gas. With a `[claims]`
 section, `trader run` claims each account's MONKEY once the unclaimed amount reaches a threshold.
 
+A deposit comes from the account's own wallet, unless the funding key pays it. Every claim and
+withdrawal pays the account's own address. [Funding commands](docs/how-it-works.md#funding-commands)
+describes each command, including the five figures that `status` shows.
+
+[The `trader` crate](crates/trader/README.md#testing) describes a local chain, a script that runs
+these commands on it, and a demonstration bot of several accounts.
+
 `trader run` also unlocks the funding key in the cases that [`[funding]`](docs/configuration.md#funding)
 names, and exits if the key does not unlock. The key's password must therefore be in the bot's own
 environment or file, not only where you run `trader accounts`.
-
-`./scripts/dev-stack.sh --chain` adds a local Anvil chain with the vault and a mock USDC, and prints
-its `[chain]` section. [The `trader` crate](crates/trader/README.md#testing) describes that chain,
-the script that runs these commands on it, and a demonstration bot of several accounts.
 
 ### The console
 
@@ -373,7 +374,7 @@ cargo deny check
 
 - `./scripts/check-file-loc.sh` keeps each Rust file within 500 lines.
 - `cargo deny check` checks advisories, licences, banned crates and sources. It needs `cargo-deny`.
-- The scenario scripts in `scripts/` run the bot against a development server for ten to twenty
+- The scenario scripts in `scripts/` run the bot against a development server for two to forty
   minutes each. [`crates/trader`](crates/trader/README.md#testing) lists them.
 
 ## Contributing

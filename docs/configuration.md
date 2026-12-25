@@ -77,17 +77,35 @@ value.
 | Key | Required | Meaning |
 | --- | --- | --- |
 | `per_ip` | No, `{ per_second = 50, burst = 100 }` | The server's `api.per_ip` limit, which every request counts against. Both values must be above zero. |
-| `per_account` | No, `{ per_second = 10, burst = 20 }` | The rate at which the server admits an account's signed requests, which orders, cancellations, requests to close positions, declarations and withdrawals count against. The server admits a credited account at the rate that its tier table names for the account's volume tier. The account's `volume.requests_per_second` shows that rate, which is 2 a second at tier 0 on the production settings. Where the tier table names no rate, the server admits the account at its own `api.per_account` rate. The server does the same for an account that it has never credited. When the bot's accounts are admitted at different rates, set `per_second` to the lowest of them. For a tier rate, set `burst` to that rate times the seconds that the server's `api.request_bursts` allows, which is 2 on the production template. For the `api.per_account` rate, copy its burst. Both values must be above zero. |
+| `per_account` | No, `{ per_second = 10, burst = 20 }` | The rate at which the server admits an account's signed requests, as the list below the table sets out. Both values must be above zero. |
 | `fresh_accounts` | No, `{ per_minute = 600, burst = 20 }` | The server's `api.fresh_accounts.per_client` limit, under which `trader accounts declare` paces declarations. A production server allows at most 12 a minute, with a burst of 6. Both values must be above zero. |
 | `connections` | No, `4` | How many HTTP connections to the server the bot keeps open, in addition to the stream, from 1 to 16. The server limits connections per address with `api.max_connections_per_ip`. |
 
+`per_account` covers orders, cancellations, requests to close positions, declarations and
+withdrawals. An account's volume tier is the level that its trading volume reaches, and the server's
+tier table names a request rate for each tier.
+
+- The server admits a credited account at the rate that its tier table names for the account's
+  volume tier. The account's `volume.requests_per_second` shows that rate, which is 2 a second at
+  tier 0 on the production settings.
+- Where the tier table names no rate, the server admits the account at its own `api.per_account`
+  rate. The server does the same for an account that it has never credited.
+- When the bot's accounts are admitted at different rates, set `per_second` to the lowest of them.
+- For a tier rate, set `burst` to that rate times the seconds that the server's `api.request_bursts`
+  allows, which is 2 on the production template. For the `api.per_account` rate, copy its burst.
+
 ## `[state]`
 
-An account's equity is its cash plus the profit or loss of its open positions.
+This section sets where the bot keeps each account's state across restarts. An account's equity is
+its cash plus the profit or loss of its open positions.
 
 | Key | Required | Meaning |
 | --- | --- | --- |
-| `dir` | No, `"state"` | The directory in which the bot keeps one file per account. The file holds the account's day, its positions' opening times, and any halt caused by a share split. The account's day is its opening equity, and whether the daily loss limit has stopped it. The file's contents survive a restart. |
+| `dir` | No, `"state"` | The directory in which the bot keeps one file per account, whose contents survive a restart. |
+
+Each account's file holds the account's day, its positions' opening times, and any halt caused by a
+share split. The account's day is its opening equity, and whether the daily loss limit has stopped
+it.
 
 ## `[[account]]`
 
@@ -127,7 +145,7 @@ the bars of its market.
 | Key | Required | Meaning |
 | --- | --- | --- |
 | `market` | Yes | The market's symbol, such as `BTC-USD`. The market must be quoted in US dollars, priced from spot quotes and without a weekend margin. A market with trading hours is traded only while it is open. |
-| `bar` | Yes | The bar length, in whole minutes from `"1m"` to `"1d"`, aligned to the Unix epoch. |
+| `bar` | Yes | The bar length, in whole minutes from `"1m"` to `"1d"`. Each bar's window is a whole multiple of the bar length, aligned to the Unix epoch, in the server's time. |
 | `max_slippage_bps` | Yes | How far from the quoted price a market order may be executed, in bps, from 0 to 10,000. |
 | `kind` | Yes | The strategy, with its parameters measured in bars of `bar`. A parameter of another kind is refused. Accounts that run the same strategy, with the same parameters, in the same market and bar length share one run of it. |
 | `bounds` | No | For each parameter that the console may change, its lowest and highest value, such as `{ fast = [2, 20], slow = [10, 100] }`. Each range runs from low to high, names a parameter of `kind`, and includes the value that the config sets. Without `bounds`, the console cannot change the strategy's parameters. |
@@ -164,15 +182,25 @@ keystore is refused.
 ## `[sizing]`
 
 This section sets how large a new position is, for every account that does not set its own
-`sizing`. A position's notional value is its size times its price. An account's equity is its cash
-plus the profit or loss of its open positions.
+`sizing`. A position's notional value is its size times its price.
 
 | Key | Required | Meaning |
 | --- | --- | --- |
 | `by` | Yes | `"fixed_notional"` opens a position of `notional` US dollars. `"equity_fraction"` opens a position of `bps` of the account's equity. A position already on the strategy's side keeps its size. |
 | `notional` | With `fixed_notional` | The position's notional value in US dollars, above 0 and at most 1,000,000,000. |
 | `bps` | With `equity_fraction` | The position's notional value in bps of equity, from 1 to 100,000. |
-| `max_leverage` | Yes | The most leverage the account takes on, as notional value over equity. It must be above 0, at most 1,000, and below the market's own maximum leverage. A market's margin bands set its margin rate for each slice of a position's notional value, and the first band sets the maximum leverage. The server also holds an account to the margin floor of its volume tier. On the production settings, that floor limits a position to 20 times leverage at tier 0, and 50 times at tier 1. The server declines an order that would take the account past that leverage with `insufficient_margin`. Set this `max_leverage` below the account's `max_leverage` in the account endpoint, `GET /v1/accounts/{address}`. |
+| `max_leverage` | Yes | The most leverage the account takes on, as notional value over equity. It must be above 0, at most 1,000, and below the market's own maximum leverage, as the text below the table explains. |
+
+A market's margin bands set its margin rate for each slice of a position's notional value, and the
+first band sets the market's maximum leverage. The server also holds an account to the margin floor
+of its volume tier.
+
+- On the production settings, that floor limits a position to 20 times leverage at tier 0, and 50
+  times at tier 1.
+- The server declines an order that would take the account past that leverage with
+  `insufficient_margin`.
+- Set `max_leverage` below the account's `max_leverage` in the account endpoint,
+  `GET /v1/accounts/{address}`.
 
 ## `[risk]`
 
@@ -186,7 +214,7 @@ an account's open positions need.
 | `max_open_positions` | Yes | The most positions the account holds at once, from 1 to 1,000. |
 | `max_total_notional` | Yes | The most that the notional values of the account's positions may add up to, in US dollars, above 0 and at most 1,000,000,000. |
 | `daily_loss` | Yes | The loss in one UTC day at which the account's positions are closed and the account is stopped until the next day. Set it as `{ usd = "..." }`, a dollar amount above 0. Or set it as `{ equity_bps = ... }`, from 1 to 10,000 bps of the day's opening equity. The loss is the fall in equity, so a withdrawal counts as a loss, and a deposit can hide one. |
-| `margin_buffer_bps` | No, `10000` | No order adds to a position unless equity stays above the margin requirement by this many bps of the requirement, from 0 to 100,000. The engine closes positions when equity falls below half the requirement. |
+| `margin_buffer_bps` | No, `10000` | The amount, in bps of the margin requirement, by which equity must stay above the requirement before an order may add to a position. It runs from 0 to 100,000. The engine closes positions when equity falls below half the requirement. |
 | `min_hold` | No, `"1h"` | How long a position is held before a strategy may close it, at most `"7d"`. |
 
 ## `[chain]`
@@ -234,8 +262,8 @@ vault pays the account. Without this section, each account pays its own gas.
 ## `[claims]`
 
 With this section, `trader run` claims each account's MONKEY by itself. It claims once the
-account's unclaimed amount reaches the threshold. The section needs `[chain]`, and each pass checks
-the accounts in batches of 64.
+account's unclaimed amount reaches the threshold. The section needs `[chain]`. Every `interval`, the
+bot makes a pass over the accounts, which checks them in batches of 64.
 
 A checkpoint is a record of the server's state that the vault stores, and a claim is proven against
 one. An account may be waiting for the vault to record a checkpoint. The pass then holds the
@@ -262,7 +290,7 @@ Every start prints the certificate's SHA-256 fingerprint. To get a new password,
 | `bind` | No, `"0.0.0.0:8443"` | The address and port the console listens on. By default it listens on every interface, so it is reachable at `https://<host>:8443`. |
 | `data_dir` | No, `"data"` | Where the console keeps its generated certificate and key, the login's hash, and the controls set through it, which a restart keeps. |
 | `tls` | No | `{ cert = "...", key = "..." }`, PEM files to serve in place of the generated certificate. |
-| `refresh_interval` | No, `"5s"` | How often the console asks the server for each account's figures, at least once a second. Those requests use at most half of `[node.limits] per_ip`, so with many accounts a round of requests takes longer. |
+| `refresh_interval` | No, `"5s"` | How often the console asks the server for each account's figures. It must be at least one second. Those requests use at most half of `[node.limits] per_ip`, so with many accounts a round of requests takes longer. |
 
 ## `[logging]`
 

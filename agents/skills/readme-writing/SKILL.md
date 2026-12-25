@@ -92,9 +92,9 @@ pages.
 | Before | After |
 |---|---|
 | A halt, for an answer or frame signed by another key, a log message or listing the bot cannot follow, or every account having stopped, changes nothing: no cancel and no close, so the accounts are left as they are for their users, with a Critical alert and a non-zero exit | The bot halts when it reads an answer or a stream message signed by another key. It also halts when it meets a log message or a market listing that it cannot follow. It halts as well when every account has stopped. A halt changes nothing. The bot cancels no order and closes no position, and leaves the accounts as they are for their owners. It raises a Critical alert and exits with a non-zero status. |
-| On SIGINT or SIGTERM the bot cancels each account's resting orders and, with `close_on_stop`, closes its positions, which takes the log's wait of up to 45 seconds and then, for each account, about six requests (reads, a nonce, a cancel and a close) paced under the node's `[node.limits] per_ip`, 50 a second by default. | On SIGINT or SIGTERM, the bot cancels each account's working orders. For an account with `close_on_stop`, it also closes the positions. It first waits for the log to pass every order that could still be executed. `request_timeout` is how long one call to the trading server may take, 10 seconds by default, and the wait takes at most 45 seconds with that default. It then sends about six requests for each account. They read the account and its nonce, cancel its orders and close its positions. The requests are paced under the server's `[node.limits] per_ip` limit, which is 50 requests a second by default. |
+| On SIGINT or SIGTERM the bot cancels each account's resting orders and, with `close_on_stop`, closes its positions, which takes the log's wait of up to 45 seconds and then, for each account, about six requests (reads, a nonce, a cancel and a close) paced under the node's `[node.limits] per_ip`, 50 a second by default. | On SIGINT or SIGTERM, the bot cancels each account's working orders. For an account with `close_on_stop`, it also closes the positions. It first waits for the log to pass every order that could still be executed. `request_timeout` is how long one call to the trading server may take, 10 seconds by default. The wait takes at most 35 seconds plus `request_timeout`, which is 45 seconds with the default. It then sends about six requests for each account. They read the account and its nonce, cancel its orders and close its positions. The requests are paced under the server's `[node.limits] per_ip` limit, which is 50 requests a second by default. |
 | At this loss in a UTC day the account is flattened and stopped until the next day: `{ usd = "..." }`, above 0, or `{ equity_bps = ... }`, from 1 to 10,000 bps of the day's opening equity. | `daily_loss` is the loss in one UTC day at which the account's positions are closed and the account is stopped until the next day. Set it as `{ usd = "..." }`, a dollar amount above 0. Or set it as `{ equity_bps = ... }`, from 1 to 10,000 bps of the day's opening equity. |
-| Each account tracks its own nonce, moved on after an order the engine used, and read again from `/v1/accounts/{address}/nonce` after any refusal, rejection or unanswered order. | Each account tracks its own nonce, and moves it on after an order that the engine used. After any refusal, rejection, or order that received no answer, the bot reads the account's nonce again from `/v1/accounts/{address}/nonce`. |
+| Each account tracks its own nonce, moved on after an order the engine used, and read again from `/v1/accounts/{address}/nonce` after any refusal, rejection or unanswered order. | Each account tracks its own nonce, and moves it on after an order that the engine accepted. After any refusal, rejection, or order that received no answer, the bot reads the account's nonce again from `/v1/accounts/{address}/nonce`. |
 
 ### Words to use
 
@@ -213,8 +213,8 @@ it. It uses these sections, in this order:
    properties that the crate guarantees, such as no IO, or acting only on signed answers.
 3. **Using it.** Show the entry points a caller uses, such as types, functions, binaries or
    endpoints, with a short example.
-4. **Layout.** Give at most a table of its top-level modules or directories, one line each. Never
-   give one row per file.
+4. **Layout.** Give at most a table of its top-level modules or directories, one line each, saying
+   what each is responsible for. Never give one row per file.
 5. **Configuration.** List the environment variables or config sections it reads, with defaults.
    Leave the section out if there are none.
 6. **Testing.** Give the commands that test it, and say which need extra tools or a quiet machine.
@@ -314,7 +314,8 @@ Follow [writing-style](../../rules/writing-style.md), and also:
 - **Lists** for flags, options, steps and requirements. **Tables** for anything the reader compares
   across rows. **Prose** for how things work and why.
 - **Define a term once,** the first time it appears, in words that a trader or developer outside the
-  project knows. A page that both read defines each side's terms for the other.
+  project knows. A page that both traders and developers read defines each side's terms for the
+  other.
 - **For developers,** define basis point, mark price, notional and margin. **For traders,** define
   enclave, attestation and replay.
 - **Values not yet confirmed** carry the word "proposed" next to the value. They are never left out,
@@ -343,9 +344,9 @@ Follow [writing-style](../../rules/writing-style.md), and also:
 - Put the expected result after the command: what prints, which port listens, or which file appears.
 - Prefer the repository's own scripts and its `cargo` or `npm` commands to long hand-written
   pipelines.
-- A pull request that changes a public page lists each command that its author ran, with its
-  result, after the bullets of its body and before the issue line. It then names each command that
-  the author did not run, why, and what ran in its place.
+- A pull request that changes a public page lists each command that its author ran, with the
+  command's result. The list comes after the bullets of the body and before the issue line. It then
+  names each command that the author did not run, why, and what ran in its place.
 
 That list in the body is the evidence that [Check before it lands](#check-before-it-lands) asks for.
 It is the one exception to the rule in `agent-create-pr` against a test plan in the body.

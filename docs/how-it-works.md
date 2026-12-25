@@ -70,7 +70,8 @@ One process trades every account in the config, each on its own key, over one st
 The bot reads the log once. Each price update moves its market's reference price once, and each
 combination of market and bar length has one series of bars.
 
-A strategy with one set of parameters runs once on a series, however many accounts trade it. When a
+A strategy with one set of parameters runs once on a series, however many accounts trade that
+series. When a
 bar completes, each account that trades that series receives a target position. The account's
 controls turn that target into an order, or into no order.
 
@@ -97,16 +98,16 @@ An account cannot start in any of these cases:
 ## Requests, rate limits and nonces
 
 The bot's requests share a small pool of HTTP/1.1 connections that it keeps open. The requests are
-paced under the server's rate limits, which `[node.limits]` sets. When a burst of orders exceeds the
-limits, the orders wait in the order in which their bars completed, rather than failing. Each order
-is signed only when the limits let it go.
+paced under the server's rate limits, which `[node.limits]` tells the bot. When a burst of orders
+exceeds the limits, the orders wait in the order in which their bars completed, rather than failing.
+Each order is signed only when the limits let it go.
 
 An answer that asks the bot to retry later, with HTTP status 429 or 503, holds every request back
 for the delay it names. A request that reads data is then sent again, but an order is not.
 
 Every signed request carries the account's next nonce, a counter that the server accepts once.
 
-- Each account tracks its own nonce, and moves it on after an order that the engine used.
+- Each account tracks its own nonce, and moves it on after an order that the engine accepted.
 - After any refusal, rejection, or order that received no answer, the bot reads the account's
   nonce again from the server.
 - Each account has at most one request outstanding at a time, so its nonces reach the server in
@@ -126,7 +127,8 @@ read more of the log than that limit, it holds every quote that counts. The bot'
 for the market is then exact. A market with trading hours keeps only the quotes of one open session,
 and has no price while it is closed.
 
-Bars are whole windows of the server's time, aligned to the Unix epoch. The server's marks history
+Each bar's window is a whole multiple of the bar length, aligned to the Unix epoch, in the server's
+time. The server's marks history
 is its record of each market's reference price, kept in fixed windows. Bars are built only from
 moves of the reference price, as the marks history records them. Bars from the history and bars
 built from the live log therefore agree.
@@ -180,8 +182,9 @@ A vote that the engine applies in full, rather than as a restriction, arrives in
 listing like any other. The bot follows that listing.
 
 A share split in a traded market halts the bot, and so does a corporate action in a traded market
-that fails. A warm-up uses only the history after the last step between the closing prices of
-neighbouring bars of more than 40% down or more than 67% up. Only a split produces such a step. The
+that fails. A step is the change from one bar's closing price to the next. A warm-up uses only the
+history after the last step of more than 40% down or more than 67% up, and only a split produces
+such a step. The
 bot does not detect a split smaller than two for one, nor a split that happens while it is stopped.
 
 Orders are signed market orders toward each strategy's target, on the account's next nonce, quoted
@@ -194,11 +197,11 @@ The bot does not send an order for a bar that is more than half a minute behind 
 It measures that delay both by the time of the bar's stream message and by the server's time when
 the order would be sent.
 
-Nor does the bot send an order before the log has passed the expiry of the account's last order in
-that market. The bot also waits for the log to pass the expiry of any order that an earlier process
-may have signed for that account and market. Each order's execution therefore reaches the
-account's position before the bot decides again in that market. Orders expire 30 seconds after
-they are signed, and no order exceeds the engine's limit on a single instruction's size.
+The bot also does not send an order before the log has passed the expiry of the account's last order
+in that market. The bot also waits for the log to pass the expiry of any order that an earlier
+process may have signed for that account and market. Each order's execution therefore reaches the
+account's position before the bot decides again in that market. Orders expire 30 seconds after they
+are signed, and no order exceeds the engine's limit on a single instruction's size.
 
 ## Stopping
 
@@ -260,9 +263,10 @@ before it credits a deposit. MONKEY is the platform's token.
   `claimEmissions`. With a `[claims]` section, `trader run` claims by itself once the unclaimed
   amount reaches a threshold.
 - `withdraw [--amount <USDC>]` requests a signed withdrawal, which joins a first-in, first-out
-  queue. The bot pays each part that the queue approves with the vault's `withdraw` as its
-  authorisation arrives, until nothing more of the request remains in the queue. Without an amount,
-  the command pays what has already been approved.
+  queue. For each part that the queue approves, the server issues a signed authorisation. The bot
+  pays each authorisation with the vault's `withdraw` as it arrives. The command ends once nothing
+  more of the request remains in the queue.
+- `withdraw` without an amount pays what has already been approved.
 
 Declarations are paced under the server's budget for new accounts, which
 `[node.limits] fresh_accounts` sets.
@@ -338,7 +342,7 @@ With a `[metrics]` section, the bot serves Prometheus metrics on a loopback addr
 cover these:
 
 - the orders placed, the orders declined and the executions, for each account and market;
-- each account's equity and margin level;
+- each account's equity and margin level, which is equity divided by the margin requirement;
 - the stream's lag.
 
 If the metrics listener fails, the bot stops as it would on a signal.
