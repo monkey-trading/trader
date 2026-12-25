@@ -13,11 +13,16 @@ that the app uses.
 The console listens on every interface at port 8443 by default, so it is reachable at
 `https://<host>:8443`. `[console] bind` moves it.
 
-On its first run, the bot generates a self-signed certificate and a login password. It keeps the
-certificate and its key in the console's data directory, prints the password once, and keeps only
-an Argon2id hash of the password, in `login.argon2`. Every start prints the certificate's SHA-256
-fingerprint. Open the console, check that the certificate your browser shows has that fingerprint,
-and sign in with the password.
+On its first run, the bot generates a self-signed certificate and a login password. The bot keeps
+the certificate and its key in the console's data directory. It prints the password once, and keeps
+only an Argon2id hash of the password, in `login.argon2`. Every start prints the certificate's
+SHA-256 fingerprint.
+
+To sign in:
+
+1. Open the console in a browser.
+2. Check that the certificate your browser shows has the fingerprint that the bot printed.
+3. Sign in with the password.
 
 To get a new password, delete `login.argon2` and restart the bot. `[console] tls` serves a
 certificate and key of your own in place of the generated pair.
@@ -28,9 +33,20 @@ presents another certificate can capture the password.**
 
 ## What it shows
 
-The overview lists every account in the config, in the config's order, with its equity, profit and
-loss, margin level, positions and MONKEY, and the totals across all accounts. Each account's page
-shows:
+An account's equity is its balance plus the profit or loss of its open positions. The margin
+requirement is the equity that the engine requires the account to hold against those positions. The
+margin level is equity divided by that requirement. The engine closes out an account, closing its
+positions, when its margin level falls below 0.5.
+
+The overview lists every account in the config, in the config's order, and the totals across all
+accounts. For each account, the overview shows these figures:
+
+- equity, and profit and loss;
+- margin level;
+- positions;
+- MONKEY.
+
+Each account's page shows:
 
 - its balance, equity, margin requirement and margin level;
 - its positions, each with its market's reference price, its unrealised profit or loss as the
@@ -65,11 +81,12 @@ control that fails says so next to the control.
 
 - **Start and stop** an account, or one of its strategies.
 - **Change a strategy's parameters** within the limits that the config sets. The bot builds the
-  strategy afresh, and warms its series up again from the server's marks history. The strategy
-  decides nothing until the warm-up is complete.
+  strategy afresh. It warms the strategy's series up again from the server's marks history, the
+  server's record of each market's reference price. The strategy decides nothing until the warm-up
+  is complete.
 - **Flatten** an account, which closes all its positions. The bot stops the account, waits for the
   log to pass its last order, cancels its working orders and closes every position. The account
-  cannot be started again until all of that has finished.
+  cannot be started again until the bot has finished all of these steps.
 
 The bot acts on each request, and saves the controls in the data directory's `accounts/` directory.
 A restart therefore keeps an account stopped. If a stop cannot be saved, the stop still holds, and
@@ -130,7 +147,7 @@ The app uses a JSON API under `/api`, and every route but `POST /api/login` need
 | `GET /api/accounts/{address}/fills` | The account's latest executions |
 | `POST /api/accounts/{address}/start`, `stop`, `flatten` | The account's controls |
 | `POST /api/accounts/{address}/strategies/{id}/start`, `stop` | A strategy's controls |
-| `PUT /api/accounts/{address}/strategies/{id}/params` | A strategy's parameters, within its bounds |
+| `PUT /api/accounts/{address}/strategies/{id}/params` | A strategy's parameters, within the limits that the strategy's `bounds` key sets |
 | `GET /api/live` | The WebSocket feed of what changed, once a second |
 | `GET /api/funding` | Each account's funding figures and jobs |
 | `POST /api/funding/declare`, `deposit`, `claim`, `withdraw` | The funding actions, for the accounts the request names |
@@ -138,26 +155,40 @@ The app uses a JSON API under `/api`, and every route but `POST /api/login` need
 Whole numbers are JSON numbers, and decimal amounts are strings. The list of accounts and the live
 feed carry only the newest point of each equity curve, which a client appends to the curve it read.
 
-A refusal's body is `{"error": "<message>", "code": "<code>"}`. A client matches on the code, such
-as `session_required`, `foreign_origin`, `rate_limited`, `body_timeout`, `flatten_in_progress`,
-`account_halted` or `out_of_bounds`, and shows the message. An account that could not start
-carries a code that says why. That code is `key_locked`, `account_refused`, `account_unread`,
-`no_balance`, `position_elsewhere`, `controls_unreadable` or `market_unsupported`.
+A refusal's body is `{"error": "<message>", "code": "<code>"}`. A client matches on the code, and
+shows the message. The codes of a refused request include these:
+
+| Code | Meaning |
+| --- | --- |
+| `session_required` | The request carries no live session, so the client must sign in first |
+| `foreign_origin` | The request came from an origin other than the console's own |
+| `rate_limited` | The client has made too many sign-in attempts, and must wait for the time that `Retry-After` names |
+| `body_timeout` | The request's body did not arrive in time |
+| `flatten_in_progress` | The account or strategy cannot be started while the account is being flattened |
+| `account_halted` | The account is halted, so its controls do nothing |
+| `out_of_bounds` | A changed parameter lies outside the limits that its `bounds` key sets |
+
+An account that could not start carries a code that says why. That code is one of `key_locked`,
+`account_refused`, `account_unread`, `no_balance`, `position_elsewhere`, `controls_unreadable` and
+`market_unsupported`.
 
 ## The app
 
-The app is a Vite, React and TypeScript single-page app in `console/`. `npm run build` writes it to
-`console/dist`, and the bot embeds that directory when the bot is built after it. The bot serves the
-app at `/`, and routes any other page path to its `index.html`. A binary built without the app
-serves a page that says so. Building the app needs the Node.js version in `console/.nvmrc`, and npm.
+The app is a Vite, React and TypeScript single-page app in `console/`. The bot serves the app at
+`/`, and routes any other page path to its `index.html`. A binary built without the app serves a
+page that says so. Building the app needs the Node.js version in `console/.nvmrc`, and npm.
 
-```shell
-cd console
-npm ci
-npm run build
-```
+To build the app into the bot:
 
-`npm run build` writes `console/dist`. Build the bot after it, so that the bot embeds the app.
+1. Build the app. `npm run build` writes it to `console/dist`.
+
+   ```shell
+   cd console
+   npm ci
+   npm run build
+   ```
+
+2. Build the bot after the app, with `cargo build`. The bot embeds `console/dist` when it is built.
 
 To work on the app without a bot, run the stand-in API. It serves four sample accounts, one of
 whose keys would not unlock, over plain HTTP on loopback, and prints its address and password:
@@ -166,6 +197,6 @@ whose keys would not unlock, over plain HTTP on loopback, and prints its address
 npm run stub
 ```
 
-`npm run dev` serves the app with Vite's development server on `127.0.0.1`, and forwards `/api` to
-the bot's console at `https://127.0.0.1:8443`, or to the address in `CONSOLE_BOT_URL`, such as the
-stand-in's.
+`npm run dev` serves the app with Vite's development server on `127.0.0.1`. It forwards `/api` to the
+bot's console at `https://127.0.0.1:8443`. With `CONSOLE_BOT_URL` set, it forwards `/api` to that
+address instead, such as the stand-in's.

@@ -1,13 +1,16 @@
 # config
 
-The bot's example configuration. [`example.toml`](example.toml) is a complete config for
+This directory holds the bot's example configuration. [`example.toml`](example.toml) is a complete config for
 `trader run` and `trader accounts`, with a comment on every key. The config tests load it, so that
 it always parses.
 
 ## Using it
 
-Copy the example, then fill in the values marked `OWNER`: the trading server's address, the
-custody vault, and the release manifest of the engine release that the server runs.
+Copy the example, then fill in the values marked `OWNER`. They are the trading server's address, the
+custody vault, and the release manifest of the engine release that the server runs. A release
+manifest is the file that an engine release publishes to identify the code that it runs. The bot
+checks the server's attestation against that file. The attestation is a report of the server's code
+that the processor signs.
 
 ```shell
 cp config/example.toml trader.toml

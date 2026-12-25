@@ -16,11 +16,15 @@ the node.
 
 ## The connection to the trading server
 
-Before any other call, the bot verifies the trading server's attestation against the release
-manifests its configuration names. The attestation is a quote, a report that the processor signs.
-The quote's certificate chain must reach a vendor root pinned in `engine-verify`, and the quote must
-match one of the releases. From then on, the bot accepts only
-connections that present the TLS key the attestation names.
+The trading server runs inside an enclave, a virtual machine whose memory the host machine can
+neither read nor alter. Before any other call, the bot verifies the server's attestation against the
+release manifests that its configuration names. A release manifest is the file that an engine
+release publishes to identify the code that it runs. The attestation is a quote, a report that the
+processor signs.
+
+The quote's certificate chain must reach a vendor root pinned in `engine-verify`. A vendor root is a
+certificate of the processor's maker. The quote must also match one of the releases. From then on,
+the bot accepts only connections that present the TLS key that the attestation names.
 
 Every call carries a fresh challenge. The attested enclave key signs the answer, the request and the
 challenge together. The bot uses an answer only once that signature verifies. The bot checks every
@@ -89,8 +93,8 @@ Known limits:
 
 ## Keys and the host
 
-The bot reads each key from an encrypted keystore, unlocks it once at startup and holds it only as a
-signing key, which zeroes its secret when it is dropped. The bot never prints a key. A production
+The bot reads each key from an encrypted keystore, and unlocks it once at startup. The bot holds the
+key only as a signing key, which zeroes its secret when it is dropped. The bot never prints a key. A production
 build refuses a plain hex key, and the keys this repository publishes for development. Prometheus
 metrics, which name the accounts and their equity, are served only on a loopback address.
 

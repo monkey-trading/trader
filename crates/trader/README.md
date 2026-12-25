@@ -5,16 +5,18 @@ the accounts and withdraws from them on the custody chain, and it serves the web
 
 ## What it is for
 
-This crate does everything that involves the outside world. That covers the trading server's API
-and public log, the account keys, the custody chain, the console's HTTPS server and the metrics
-listener. The
-decisions themselves, from bars to target positions to orders, come from
+This crate does everything that involves the outside world. That covers the trading server's API and
+public log, the account keys, the custody chain, the console's HTTPS server and the metrics
+listener. The decisions themselves, from bars to target positions to orders, come from
 [`trader-core`](../trader-core/README.md), which performs no input or output.
 
-The crate guarantees two properties. It acts only on answers and log messages signed by the
-enclave key that the server's verified attestation names, never on a key taken from the config.
-Every payout that it requests goes to the account's own address. No command and no console route
-can send funds anywhere else, and no route returns a key.
+The crate guarantees two properties. First, it acts only on answers and log messages signed by the
+enclave's key, never on a key taken from the config. The enclave is the protected virtual machine
+that runs the trading server. Its attestation is a report that the processor signs, and that report
+names the enclave's key. The crate verifies the attestation before it makes any other call.
+
+Second, every payout that the crate requests goes to the account's own address. No command and no
+console route can send funds anywhere else, and no route returns a key.
 
 [How the bot works](../../docs/how-it-works.md) describes its behaviour in full, and
 [The console](../../docs/console.md) describes the console.
@@ -101,26 +103,35 @@ The scenario scripts run the bot against a development trading server. Each need
 
 | Script | What it runs | Time |
 | --- | --- | --- |
-| `scripts/dev-trade-one.sh` | One account trading BTC-USD, checked against its history | About 17 minutes |
-| `scripts/dev-trade-many.sh` | Twenty accounts in one process, on one stream connection | About 17 minutes |
+| `scripts/dev-trade-one.sh` | The README's path for one account trading BTC-USD for fifteen minutes, its executions checked against the bot's log | About 17 minutes |
+| `scripts/dev-trade-many.sh` | The same path for twenty accounts in one process, on one stream connection | About 17 minutes |
 | `scripts/dev-strategies.sh` | Each strategy on its own account, and a tiny daily loss limit | About 20 minutes |
-| `scripts/dev-lifecycle.sh` | Three accounts declared, funded, trading, claiming and withdrawing on a local chain | About 15 minutes, up to 40 |
+| `scripts/dev-lifecycle.sh` | Three accounts declared, funded, trading, claiming MONKEY through a funding key and withdrawing, on a local chain | About 15 minutes, up to 40 |
 | `scripts/dev-console-api.sh` | Two accounts with the console, its login and controls checked against the server | About 10 minutes |
 | `scripts/dev-attestation.sh` | A production build refusing a development config, and a test-signed attestation | About 2 minutes |
 
 Each script ends with a line that begins `PASS:`.
 
-`scripts/demo-bots.sh` is not a scenario. It starts one bot on one development stack. The bot
-trades several accounts, each on its own strategy, behind one console.
+`scripts/demo-bots.sh` is not a scenario. It starts one bot on one development stack. By default,
+the bot trades five funded and declared accounts, each on its own strategy, behind one console on
+port 4101.
+
+```shell
+DEMO_WORK_DIR=<new directory> DEMO_NODE_FILE=<file> ./scripts/demo-bots.sh start
+DEMO_WORK_DIR=<new directory> ./scripts/demo-bots.sh stop
+```
+
+`<new directory>` is an absolute path at which no directory exists yet. The script creates the
+directory for the bot's keys, config, log and process ID. `<file>` holds the `[node]` section that
+`scripts/dev-stack.sh` prints. The `stop` command takes the same directory that `start` was given.
 
 - `start` writes a key for each account and one config, funds and declares the accounts, and runs
   the bot in the background.
-- `stop` ends exactly that bot, run as `DEMO_WORK_DIR=<directory> ./scripts/demo-bots.sh stop`.
+- `stop` ends exactly the bot that `start` started from that directory.
 
 The script prints the console's address and password, so that the accounts' figures can be watched
-and managed after one login.
-
-The script's header lists the environment variables it reads.
+and managed after one login. The script's header lists the environment variables it reads,
+including the number of accounts and the console's port.
 
 ## License
 

@@ -1,22 +1,22 @@
 ---
 name: readme-writing
 description: >
-  Use before writing, rewriting, or editing any README.md or any other page a person outside the
-  project reads: the root README, a crate's or directory's README, SECURITY.md, and the pages under
-  docs/. Holds every such page to the standard that the Monkey Trading console sets for its help
-  text: complete, formal sentences that a native speaker understands on one reading, in the
-  industry's terms. Covers the standard with the owner's examples, the words to use, who each page
-  is for, the order of a README's sections, what never goes in a page, the security policy and guide
-  patterns, where moved text goes, the command rules, and the check before a page lands. Modelled on
-  go-ethereum's README. Overrides any older README template in another skill.
+  Use before writing or editing any page that a person outside the project reads: a README,
+  SECURITY.md or a page under docs/. Holds each page to the help-text standard of the Monkey Trading
+  web app. Covers the standard, its examples, the words to use and each page's sections. Also
+  covers what never goes in a page, the policy and guide patterns, moved text, commands and the
+  final check. Modelled on go-ethereum's README, and overrides any older README template.
 ---
 
 # Writing a README and other public pages
 
 Every page that a person outside the project reads is held to one standard. That covers the README,
 each crate's or directory's README, `SECURITY.md` and the pages under `docs/`. The standard is the
-one that the Monkey Trading console's interface-copy rule sets for its help text, which the owner
-has called the best written English in the project.
+one that the interface-copy rule of the Monkey Trading web app sets for the app's help text. The owner
+has called that help text the best written English in the project.
+
+The web app, in which traders trade, lives in a separate repository, and is not this bot's console.
+This skill carries everything that it needs from the web app's rule.
 
 A README is also the front door. A stranger who has just found the repository wants to know what it
 is, how to get it and what it provides. They then want to know how to run it, how to talk to it, how
@@ -75,9 +75,9 @@ pages.
 
 | Before | After |
 |---|---|
-| A halt, for an answer or frame signed by another key, a log message or listing the bot cannot follow, or every account having stopped, changes nothing: no cancel and no close, so the accounts are left as they are for their users, with a Critical alert and a non-zero exit | The bot halts when it reads an answer or a stream message signed by another key. It also halts when it meets a log message or a market listing that it cannot follow, or when every account has stopped. A halt changes nothing. The bot cancels no order and closes no position, and leaves the accounts as they are for their owners. It raises a Critical alert and exits with a non-zero status. |
-| On SIGINT or SIGTERM the bot cancels each account's resting orders and, with `close_on_stop`, closes its positions, which takes the log's wait of up to 45 seconds and then, for each account, about six requests (reads, a nonce, a cancel and a close) paced under the node's `[node.limits] per_ip`, 50 a second by default. | On SIGINT or SIGTERM, the bot cancels each account's working orders. For an account with `close_on_stop`, it also closes the positions. It first waits for the log, for up to 45 seconds. It then sends about six requests for each account, for the reads, the nonce, the cancellation and the close. The requests are paced under the server's `[node.limits] per_ip` limit, 50 a second by default. |
-| At this loss in a UTC day the account is flattened and stopped until the next day: `{ usd = "..." }`, above 0, or `{ equity_bps = ... }`, from 1 to 10,000 bps of the day's opening equity. | This value is the loss in one UTC day at which the account's positions are closed and the account is stopped until the next day. It is `{ usd = "..." }`, above 0, or `{ equity_bps = ... }`, from 1 to 10,000 bps of the day's opening equity. |
+| A halt, for an answer or frame signed by another key, a log message or listing the bot cannot follow, or every account having stopped, changes nothing: no cancel and no close, so the accounts are left as they are for their users, with a Critical alert and a non-zero exit | The bot halts when it reads an answer or a stream message signed by another key. It also halts when it meets a log message or a market listing that it cannot follow. It halts as well when every account has stopped. A halt changes nothing. The bot cancels no order and closes no position, and leaves the accounts as they are for their owners. It raises a Critical alert and exits with a non-zero status. |
+| On SIGINT or SIGTERM the bot cancels each account's resting orders and, with `close_on_stop`, closes its positions, which takes the log's wait of up to 45 seconds and then, for each account, about six requests (reads, a nonce, a cancel and a close) paced under the node's `[node.limits] per_ip`, 50 a second by default. | On SIGINT or SIGTERM, the bot cancels each account's working orders. For an account with `close_on_stop`, it also closes the positions. It first waits for the log, for up to 45 seconds with the default `request_timeout`. It then sends about six requests for each account. They read the account and its nonce, cancel its orders and close its positions. The requests are paced under the server's `[node.limits] per_ip` limit, which is 50 requests a second by default. |
+| At this loss in a UTC day the account is flattened and stopped until the next day: `{ usd = "..." }`, above 0, or `{ equity_bps = ... }`, from 1 to 10,000 bps of the day's opening equity. | This value is the loss in one UTC day at which the account's positions are closed and the account is stopped until the next day. Set it as `{ usd = "..." }`, a dollar amount above 0. Or set it as `{ equity_bps = ... }`, from 1 to 10,000 bps of the day's opening equity. |
 | Each account tracks its own nonce, moved on after an order the engine used, and read again from `/v1/accounts/{address}/nonce` after any refusal, rejection or unanswered order. | Each account tracks its own nonce, and moves it on after an order that the engine used. After any refusal, rejection, or order that received no answer, the bot reads the account's nonce again from `/v1/accounts/{address}/nonce`. |
 
 ### Words to use
@@ -267,8 +267,8 @@ The policy speaks as "we" for the project's commitments: its response times, its
 report, disclosure and safe harbour. This is the one exception to the rule against "we".
 
 The security model opens with links to its sections, whatever its length. Each limit in the model
-is one item of one to three sentences. It says what an attacker or
-a failure can do, and what limits it. A rewrite keeps every limit with its exact value, and never
+is one item of one to three sentences. It says what an attacker or a failure can do, and what limits
+it. A rewrite keeps every limit with its exact value, and never
 softens or drops one to shorten the page.
 
 ### A guide under `docs/`
@@ -315,7 +315,8 @@ Follow [writing-style](../../rules/writing-style.md), and also:
   placeholder the reader cannot fill.
 - Use `<angle-brackets>` only for values the reader must supply, and say what they are right under
   the block.
-- Run every command in a README from a fresh clone, or a fresh worktree, at the commit that adds it.
+- Run every command in a public page from a fresh clone, or a fresh worktree, at the commit that adds
+  it.
   Observe its stated result. When it needs a tool, the prerequisites list the tool with a version.
 - A command that needs hardware, accounts or hours the writer lacks still goes in the page. The page
   says what the command needs and what it produces.
@@ -360,9 +361,9 @@ running instructions. Never put them in a disclaimer.
 ## Check before it lands
 
 A reviewer reads every passage that a change adds or edits on a public page against this list. A
-dropped or changed fact, figure or limit is at least High. A page that a
-change rewrites whole is read whole. The rest of a page that a change only touches is not a finding
-against it.
+dropped or changed fact, figure or limit is at least High. Any other passage that fails an item is
+at least a Medium finding. A page that a change rewrites whole is read whole. The rest of a page that
+a change only touches is not a finding against it.
 
 - [ ] The first line says what this is, in words a stranger understands.
 - [ ] A reader can find their case from the headings alone.

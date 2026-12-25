@@ -25,8 +25,8 @@ server a node.
 | `url` | Yes | The server's API, as `https://host:port`, with no path. |
 | `chain_id` | Yes | The id of the custody chain, which every signature names. It is the server's `[custody] chain_id`. |
 | `vault` | Yes | The address of the custody vault, which every signature names. It is the server's `[custody] vault`. |
-| `request_timeout` | No, `"10s"` | How long one call to the server may take, including the connection. Above zero. |
-| `stream_timeout` | No, `"30s"` | The longest silence on the log stream before the bot reconnects. The server sends a heartbeat every few seconds. Above zero. |
+| `request_timeout` | No, `"10s"` | How long one call to the server may take, including the connection. It must be above zero. |
+| `stream_timeout` | No, `"30s"` | The longest silence on the log stream before the bot reconnects. The server sends a heartbeat every few seconds. It must be above zero. |
 | `tls_key_sha256` | No | **Development build only.** The SHA-256 hash of the server's TLS key, its DER-encoded SubjectPublicKeyInfo, as 64 hexadecimal characters with or without `0x`. It is for a server whose certificate no public certificate authority has signed, such as a development server. Without it, the server's certificate must chain to a public root. |
 | `attestation` | Yes | What the server's attestation must prove, as described below. |
 
@@ -39,9 +39,16 @@ key, which is the only key the bot's connections accept from then on. The enclav
 a config value.
 
 `type = "sev_snp"` verifies an AMD SEV-SNP report, as the engine's `engine verify-attestation`
-command does. The report's certificate chain must end at a vendor root compiled into the bot. Its
-launch measurement, guest policy, reported TCB version and configuration hash must match one of the
-release manifests listed below.
+command does. The report's certificate chain must end at a vendor root compiled into the bot. A
+vendor root is a certificate of the processor's maker. These fields of the report must match one of
+the release manifests listed below:
+
+- the launch measurement, a hash of the code that the enclave started with;
+- the guest policy, the protections that the enclave was launched under;
+- the reported TCB version, the level of the processor's firmware;
+- the configuration hash, which identifies the server's config file.
+
+A release manifest is the file that an engine release publishes to identify the code that it runs.
 
 The bot fetches the certificate chain and revocation list from the server, at
 `GET /v1/attestation/collateral`. Fetching them from the server adds no trust, because the bot
@@ -58,15 +65,16 @@ from it.
 
 ### `[node.limits]`
 
-The server's rate limits on this bot. The bot paces its requests under them, so that a burst of
-orders waits in the order the bars completed, rather than failing with HTTP status 429. The
+This section sets the server's rate limits for this bot. The bot paces its requests under them. A
+burst of orders then waits in the order that the bars completed, rather than failing with HTTP
+status 429. The
 defaults are the engine's development config. Set each one to the server's own value.
 
 | Key | Required | Meaning |
 | --- | --- | --- |
-| `per_ip` | No, `{ per_second = 50, burst = 100 }` | The server's `api.per_ip` limit, which every request counts against. Both values above zero. |
-| `per_account` | No, `{ per_second = 10, burst = 20 }` | The rate at which the server admits an account's signed requests, which orders, cancellations, closes, declarations and withdrawals count against. The server admits a credited account at the rate that its tier table names for the account's volume tier. The account's `volume.requests_per_second` shows that rate, which is 2 a second at tier 0 on the production settings. Where the tier table names no rate, and for an account that has never been credited, the server admits the account at its own `api.per_account` rate. When the bot's accounts are admitted at different rates, set `per_second` to the lowest of them. For a tier rate, set `burst` to that rate times the seconds that the server's `api.request_bursts` allows, which is 2 on the production template. For the `api.per_account` rate, copy its burst. Both values above zero. |
-| `fresh_accounts` | No, `{ per_minute = 600, burst = 20 }` | The server's `api.fresh_accounts.per_client` limit, under which `trader accounts declare` paces declarations. A production server allows at most 12 a minute, with a burst of 6. Both values above zero. |
+| `per_ip` | No, `{ per_second = 50, burst = 100 }` | The server's `api.per_ip` limit, which every request counts against. Both values must be above zero. |
+| `per_account` | No, `{ per_second = 10, burst = 20 }` | The rate at which the server admits an account's signed requests, which orders, cancellations, requests to close positions, declarations and withdrawals count against. The server admits a credited account at the rate that its tier table names for the account's volume tier. The account's `volume.requests_per_second` shows that rate, which is 2 a second at tier 0 on the production settings. Where the tier table names no rate, the server admits the account at its own `api.per_account` rate. The server does the same for an account that it has never credited. When the bot's accounts are admitted at different rates, set `per_second` to the lowest of them. For a tier rate, set `burst` to that rate times the seconds that the server's `api.request_bursts` allows, which is 2 on the production template. For the `api.per_account` rate, copy its burst. Both values must be above zero. |
+| `fresh_accounts` | No, `{ per_minute = 600, burst = 20 }` | The server's `api.fresh_accounts.per_client` limit, under which `trader accounts declare` paces declarations. A production server allows at most 12 a minute, with a burst of 6. Both values must be above zero. |
 | `connections` | No, `4` | How many HTTP connections to the server the bot keeps open, in addition to the stream, from 1 to 16. The server limits connections per address with `api.max_connections_per_ip`. |
 
 ## `[state]`
@@ -77,7 +85,8 @@ defaults are the engine's development config. Set each one to the server's own v
 
 ## `[[account]]`
 
-One table per account. Every account follows the same log, over the bot's one stream connection.
+This section is one table for each account. Every account follows the same log, over the bot's one
+stream connection.
 A config needs at least one `[[account]]` or `[[account_dir]]` table.
 
 | Key | Required | Meaning |
@@ -144,7 +153,8 @@ saved state. A directory with no keystore is refused.
 
 ## `[sizing]`
 
-How large a new position is, for every account that does not set its own `sizing`.
+This section sets how large a new position is, for every account that does not set its own
+`sizing`.
 
 | Key | Required | Meaning |
 | --- | --- | --- |
@@ -155,15 +165,15 @@ How large a new position is, for every account that does not set its own `sizing
 
 ## `[risk]`
 
-The risk limits of every account that does not set its own `risk`. Each limit applies to the
-account as a whole. The bot refuses to trade an account that holds a position in a market that the
+This section sets the risk limits of every account that does not set its own `risk`. Each limit
+applies to the account as a whole. The bot refuses to trade an account that holds a position in a market that the
 account's config does not name.
 
 | Key | Required | Meaning |
 | --- | --- | --- |
 | `max_open_positions` | Yes | The most positions the account holds at once, from 1 to 1,000. |
 | `max_total_notional` | Yes | The most that the notional values of the account's positions may add up to, in US dollars, above 0 and at most 1,000,000,000. |
-| `daily_loss` | Yes | The loss in one UTC day at which the account's positions are closed and the account is stopped until the next day. It is `{ usd = "..." }`, above 0, or `{ equity_bps = ... }`, from 1 to 10,000 bps of the day's opening equity. The loss is the fall in equity, so a withdrawal counts as a loss, and a deposit can hide one. |
+| `daily_loss` | Yes | The loss in one UTC day at which the account's positions are closed and the account is stopped until the next day. Set it as `{ usd = "..." }`, a dollar amount above 0. Or set it as `{ equity_bps = ... }`, from 1 to 10,000 bps of the day's opening equity. The loss is the fall in equity, so a withdrawal counts as a loss, and a deposit can hide one. |
 | `margin_buffer_bps` | No, `10000` | No order adds to a position unless equity stays above the margin requirement by this many bps of the requirement, from 0 to 100,000. The engine closes positions when equity falls below half the requirement. |
 | `min_hold` | No, `"1h"` | How long a position is held before a strategy may close it, at most `"7d"`. |
 
@@ -175,16 +185,16 @@ console's funding actions all need it. Without this section, the bot trades and 
 declarations, and the chain actions fail.
 
 When the config has both `[console]` and `[chain]`, `trader run` unlocks the `[funding]` key when
-it starts, as it does with `[claims]`, and exits if the key does not unlock. A password variable
-that is set only where you run `trader accounts` is therefore not enough.
+it starts. It does the same when the config has `[claims]`. It exits if the key does not unlock. A
+password variable that is set only where you run `trader accounts` is therefore not enough.
 
 | Key | Required | Meaning |
 | --- | --- | --- |
-| `rpc` | Yes | One or more JSON-RPC endpoints, tried in order. A read moves to the next endpoint when one fails, and every transaction is sent to each endpoint. Each is an `https://` URL or, in a **development build only**, an `http://` URL on this machine, such as a local chain's. The bot never prints a URL that may carry a provider's API key. Its logs name an endpoint by its position in this list. |
-| `rpc_timeout` | No, `"10s"` | How long one RPC request may take. Above zero. |
-| `receipt_timeout` | No, `"5m"` | How long a sent transaction may take to be mined. Above zero. |
-| `settle_timeout` | No, `"30m"` | How long the bot waits for the server to credit a deposit, approve a withdrawal and authorise it. Run the command again to continue waiting. Above zero. |
-| `poll_interval` | No, `"2s"` | How often the bot polls the chain or the server while it waits. Above zero. |
+| `rpc` | Yes | One or more JSON-RPC endpoints, tried in order. A request that reads the chain moves to the next endpoint when one fails, and every transaction is sent to each endpoint. Each is an `https://` URL or, in a **development build only**, an `http://` URL on this machine, such as a local chain's. The bot never prints a URL that may carry a provider's API key. Its logs name an endpoint by its position in this list. |
+| `rpc_timeout` | No, `"10s"` | How long one RPC request may take. It must be above zero. |
+| `receipt_timeout` | No, `"5m"` | How long a sent transaction may take to be mined. It must be above zero. |
+| `settle_timeout` | No, `"30m"` | How long the bot waits for the server to credit a deposit, approve a withdrawal and authorise it. Run the command again to continue waiting. It must be above zero. |
+| `poll_interval` | No, `"2s"` | How often the bot polls the chain or the server while it waits. It must be above zero. |
 | `max_fee_gwei` | No, `"1"` | The highest fee per unit of gas that a transaction may offer, in gwei. A transaction that would need a higher fee at the chain's current price is not sent, so an endpoint that misquotes the price cannot spend the payer's ether. |
 
 ## `[funding]`
@@ -194,8 +204,12 @@ This section names a key that pays the gas for every account's MONKEY claims and
 account, through the vault's `depositFor`. The funding key never receives a payout, because the
 vault pays the account. Without this section, each account pays its own gas.
 
-When the config has `[claims]`, or has both `[console]` and `[chain]`, `trader run` unlocks the
-funding key when it starts. It exits if the key does not unlock.
+`trader run` unlocks the funding key when it starts, in either of these cases:
+
+- the config has `[claims]`;
+- the config has both `[console]` and `[chain]`.
+
+`trader run` exits if the key does not unlock.
 
 | Key | Required | Meaning |
 | --- | --- | --- |
@@ -203,15 +217,16 @@ funding key when it starts. It exits if the key does not unlock.
 
 ## `[claims]`
 
-This section claims each account's MONKEY while `trader run` runs, once the account's unclaimed
-amount reaches the threshold. It needs `[chain]`. Each pass checks the accounts in batches of 64. An
-account may be waiting for the vault to record a checkpoint. The pass then holds the account's batch
+With this section, the bot claims each account's MONKEY while `trader run` runs, once the account's
+unclaimed amount reaches the threshold. The section needs `[chain]`. Each pass checks the accounts in
+batches of 64. A checkpoint is a record of the server's state that the vault stores, and a claim is
+proven against one. An account may be waiting for the vault to record a checkpoint. The pass then holds the account's batch
 for up to five minutes, and raises the alert `monkey_claim_waiting` for an account still waiting.
 
 | Key | Required | Meaning |
 | --- | --- | --- |
 | `threshold` | Yes | The unclaimed MONKEY at which the bot claims, as a decimal string with at most 18 decimal places, such as `"100"`. |
-| `interval` | Yes | How often the bot checks, such as `"10m"`. Above zero. |
+| `interval` | Yes | How often the bot checks, such as `"10m"`. It must be above zero. |
 
 ## `[console]`
 
@@ -248,11 +263,11 @@ The bot serves these metrics in the OpenMetrics text format:
 
 | Metric | Meaning |
 | --- | --- |
-| `trader_orders_placed_total{account, market}` | Orders and closes that the bot signed and sent to the server. A close of several positions counts once in each market it names. |
-| `trader_orders_declined_total{account, market}` | Orders that the server refused in its answer, counted in each market the request named, and orders that the engine rejected, counted in the market the rejection names. The engine's rejection is read from the log, whether or not an answer arrived. A close that the engine refuses as a whole counts in its first market. |
+| `trader_orders_placed_total{account, market}` | Orders and requests to close positions that the bot signed and sent to the server. A request that closes positions in several markets counts once in each market that it names. |
+| `trader_orders_declined_total{account, market}` | Orders that the server rejected in its answer, counted in each market the request named, and orders that the engine rejected, counted in the market the rejection names. The engine's rejection is read from the log, whether or not an answer arrived. A request to close positions that the engine rejects as a whole counts in its first market. |
 | `trader_fills_total{account, market}` | The account's executions in the market, from the log. |
-| `trader_account_equity_usd{account}` | The account's cash plus the profit or loss of its positions at their marks. `NaN` until the bot first values the account. |
-| `trader_account_margin_level{account}` | Equity over the margin requirement. `NaN` while no margin is required, and until the bot first values the account. The engine closes positions below 0.5. |
+| `trader_account_equity_usd{account}` | The account's cash plus the profit or loss of its positions, valued at each market's reference price. The value is `NaN` until the bot first values the account. |
+| `trader_account_margin_level{account}` | Equity over the margin requirement. The value is `NaN` while no margin is required, and until the bot first values the account. The engine closes positions below 0.5. |
 | `trader_stream_lag_seconds` | This machine's clock when the bot reads an instruction from the log, less the time at which the server processed it. The figure includes any difference between the two machines' clocks. |
 
 ## Environment

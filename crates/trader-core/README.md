@@ -1,7 +1,7 @@
 # trader-core
 
-The bot's decision logic. It derives a market's reference price from the public log, and holds the
-bars, the indicators and the six strategies. It also holds the controls that turn a strategy's
+This crate holds the bot's decision logic. It derives a market's reference price from the public
+log, and holds the bars, the indicators and the six strategies. It also holds the controls that turn a strategy's
 target into an order, or into no order.
 
 ## What it is for
@@ -11,9 +11,10 @@ account's state, and sends the orders it returns. The crate performs no input or
 no clock, file, environment variable or network, and uses no randomness.
 
 Time and prices reach the crate as arguments. The strategies are therefore tested without a
-network, and a recorded log replays through the crate to the same decisions. Amounts are the
-engine's fixed-point `Fixed` type, from the pinned `engine-core` crate, so the crate computes margin
-as the engine does.
+network, and a recorded log replays through the crate to the same decisions. Amounts use the
+engine's fixed-point type, `Fixed`, from the pinned `engine-core` crate. The crate therefore computes
+margin as the engine does. Margin is the collateral that the engine requires an account to hold
+against its open positions.
 
 ## Strategies
 
@@ -57,11 +58,17 @@ if let Some(bar) = bars.on_command(ts, Some(mark))
 - `BarBuilder` closes a bar at the first instruction in the log past the bar's window. Windows are
   whole multiples of the bar length, aligned to the Unix epoch.
 - `StrategyParams::build` builds a strategy from its config section.
-- `Controls::decide` applies the account's controls to a target. The controls are the position's
-  size, the leverage cap, the risk limits, the margin buffer, positive cash, the minimum holding
-  time and the market's trading hours. `Controls::decide` returns an order, or the reason for
-  placing nothing. When the daily loss limit is reached, it returns a request to close every
-  position.
+- `Controls::decide` applies the account's controls to a target, as the next list shows. It returns
+  an order, or the reason for placing nothing. When the daily loss limit is reached, it returns a
+  request to close every position.
+
+The controls are these:
+
+- the position's size and the leverage cap;
+- the risk limits;
+- the margin buffer, and positive cash;
+- the minimum holding time;
+- the market's trading hours.
 
 ## Layout
 
@@ -85,12 +92,10 @@ Each module's own documentation describes its files.
 cargo test -p trader-core
 ```
 
-The unit tests sit beside each module. The integration tests drive the crate through its public
-API:
-
-- `tests/sma_crossover.rs`, from prices to orders, against answers worked out by hand;
-- `tests/strategies.rs`, against answers recomputed independently;
-- `tests/strategy_params.rs`, for the config sections, their limits and their edge cases.
+The unit tests sit beside each module. The integration tests in [`tests/`](tests) drive the crate
+through its public API. One test follows a moving-average crossover from prices to orders, against
+answers worked out by hand. Another checks the other five strategies against answers recomputed
+independently. A third checks the strategies' config sections, their limits and their edge cases.
 
 ## License
 
