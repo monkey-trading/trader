@@ -250,9 +250,11 @@ they are for their owners to inspect. It raises a Critical alert and exits with 
 
 `trader accounts` acts for every account in the config, or for each one that `--account` names. The
 eligibility declaration is the statement of an account's class of client that the server requires
-before it credits a deposit. MONKEY is the platform's token. The vault is the contract that holds
-the accounts' USDC on the custody chain, a blockchain. Every transaction on that chain pays gas, a
-fee in ether. The optional funding key, which `[funding]` names, can pay that gas and fund deposits.
+before it credits a deposit. MONKEY is the platform's token.
+
+The vault is the contract that holds the accounts' USDC. The custody chain is the blockchain on
+which the vault runs, and every transaction on that chain pays gas, a fee in ether. The optional
+funding key, which `[funding]` names, can pay that gas and fund deposits.
 
 - `status` shows each account's eligibility declaration, wallet, balance, unclaimed MONKEY and
   withdrawals.

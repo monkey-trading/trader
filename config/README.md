@@ -8,9 +8,7 @@ it, so that it always parses.
 
 Copy the example, then fill in the values marked `OWNER`. They are the trading server's address, the
 custody vault, and the release manifest of the engine release that the server runs. The custody
-vault is the contract that holds the accounts' USDC, and the custody chain is the blockchain on
-which the vault runs. Every transaction on that chain pays gas, a fee in ether, and MONKEY is the
-platform's token.
+vault is the contract that holds the accounts' USDC.
 
 A release manifest is the file that an engine release publishes to identify the code that it runs.
 The bot checks the server's attestation against that file. The attestation is a report of the
@@ -31,6 +29,9 @@ Relative paths in a config, such as a keystore's `path`, are read from the confi
 Every section refuses a key it does not recognise, so a misspelt key stops the bot when it starts.
 
 ## Sections
+
+The custody chain is the blockchain on which the vault runs. Every transaction on that chain pays
+gas, a fee in ether. MONKEY is the platform's token.
 
 | Section | What it sets |
 | --- | --- |

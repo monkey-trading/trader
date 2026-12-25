@@ -91,7 +91,7 @@ value.
 | Key | Required | Meaning |
 | --- | --- | --- |
 | `per_ip` | No, `{ per_second = 50, burst = 100 }` | The server's `api.per_ip` limit, which every request counts against. Both values must be above zero. |
-| `per_account` | No, `{ per_second = 10, burst = 20 }` | The rate at which the server admits an account's signed requests, as the list below the table sets out. Both values must be above zero. |
+| `per_account` | No, `{ per_second = 10, burst = 20 }` | The rate at which the server admits an account's signed requests, as the list of rates below the table sets out. Both values must be above zero. |
 | `fresh_accounts` | No, `{ per_minute = 600, burst = 20 }` | The server's `api.fresh_accounts.per_client` limit, under which `trader accounts declare` paces declarations. A production server allows at most 12 a minute, with a burst of 6. Both values must be above zero. |
 | `connections` | No, `4` | How many HTTP connections to the server the bot keeps open, in addition to the stream, from 1 to 16. The server limits connections per address with `api.max_connections_per_ip`. |
 
@@ -255,7 +255,7 @@ password variable that is set only where you run `trader accounts` is therefore 
 
 | Key | Required | Meaning |
 | --- | --- | --- |
-| `rpc` | Yes | One or more JSON-RPC endpoints, tried in order. A request that reads the chain moves to the next endpoint when one fails, and every transaction is sent to each endpoint. Each must be an `https://` URL. An `http://` URL on this machine, such as a local chain's, is **development build only**. The bot never prints a URL that may carry a provider's API key. Its logs name an endpoint by its position in this list. |
+| `rpc` | Yes | One or more JSON-RPC endpoints, tried in order. A request that reads the chain moves to the next endpoint when one fails, and every transaction is sent to each endpoint. Each must be an `https://` URL, except as the next sentence allows. An `http://` URL on this machine, such as a local chain's, is **development build only**. The bot never prints a URL that may carry a provider's API key. Its logs name an endpoint by its position in this list. |
 | `rpc_timeout` | No, `"10s"` | How long one RPC request may take. It must be above zero. |
 | `receipt_timeout` | No, `"5m"` | How long a sent transaction may take to be mined. It must be above zero. |
 | `settle_timeout` | No, `"30m"` | How long the bot waits for the server to credit a deposit, approve a withdrawal and authorise it. Run the command again to continue waiting. It must be above zero. |

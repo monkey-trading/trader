@@ -123,7 +123,10 @@ With a `[chain]` section, the Funding page shows these figures for each account:
 The page declares, deposits, claims and withdraws for the accounts you select. It shows each
 action's progress until its transactions land.
 
-Every transaction on the custody chain pays gas, a fee in ether. The optional `[funding]` key pays
+The vault is the contract that holds the accounts' USDC, and the custody chain is the blockchain on
+which the vault runs. Every transaction on that chain pays gas, a fee in ether.
+
+The optional `[funding]` key pays
 the gas for claims and withdrawals, and can fund deposits, but never receives a payout. With a
 `[chain]` section, the bot unlocks the funding key when it starts. The bot exits if the key does not
 unlock.
