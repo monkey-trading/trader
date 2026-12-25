@@ -93,9 +93,9 @@ Known limits:
 - The console listens on every interface, on port 8443, unless `bind` sets another address. Anyone
   who can reach that port can try to log in.
 - Whoever holds the password controls every account the bot trades. They can start and stop accounts
-  and strategies, close every position, and declare, deposit, claim and withdraw. They can also
-  change strategy parameters within the ranges that each strategy's `bounds` key sets in the
-  configuration. Claims and withdrawals still pay only each account's own address.
+  and strategies, change parameters within each strategy's `bounds`, close every position, and
+  declare, deposit, claim and withdraw. Claims and withdrawals still pay only each account's own
+  address.
 
 ## Keys and the host
 

@@ -31,7 +31,8 @@ To sign in:
 To get a new password, delete `login.argon2` and restart the bot. `[console] tls` serves a
 certificate and key of your own in place of the generated pair.
 
-**The console's controls can stop every account that the bot trades, and close all its positions.
+**The console's controls can stop every account that the bot trades, and close every position of
+every account.
 Keep the password secret, and compare the certificate's fingerprint before you sign in, because a
 server that presents another certificate can capture the password.**
 
@@ -133,9 +134,9 @@ The bot exits if the key does not unlock.
 - The accounts listed are every account whose key unlocked, including those that could not start
   because the server had not yet credited them. The console still serves every listed account when
   none of the bot's accounts started.
-- A job shows each transaction it sent and its state. Jobs are kept in memory, so a restart ends
-  them. When the bot restarts, it logs each job that had not ended, and the figures then show what
-  landed.
+- A job shows each transaction it sent and its state. Jobs are kept in memory, so a stop ends them.
+  When the bot stops or halts, it logs each job that had not ended, with the alert
+  `funding_job_unfinished`. After a restart, the figures show what landed.
 - Four jobs can work at once. A job holds its place only while it signs, sends or follows a
   transaction, or while it asks the server something. Jobs that wait for a credit or a payout
   therefore do not hold up the short ones.

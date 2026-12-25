@@ -122,20 +122,23 @@ after the bar completed. It counts on from there on its own monotonic clock.
 ## Bars and warm-up
 
 The bot builds each market's reference price from the log's price updates, as the engine does. The
-engine counts only the quotes that are no older than the market's quote age limit. Once the bot has
-read more of the log than that limit, it holds every quote that counts. The bot's reference price
-for the market is then exact. A market with trading hours keeps only the quotes of one open session,
-and has no price while it is closed.
+engine counts only the quotes that are no older than the market's quote age limit. Once the log that
+the bot has read covers more of the server's time than that limit, the bot holds every quote that
+counts. The bot's reference price for the market is then exact.
 
-Each bar's window is a whole multiple of the bar length, aligned to the Unix epoch, in the server's
-time. The server's marks history
-is its record of each market's reference price, kept in fixed windows. Bars are built only from
-moves of the reference price, as the marks history records them. Bars from the history and bars
-built from the live log therefore agree.
+A market with trading hours keeps only the quotes of one open session, and has no price while it is
+closed.
 
-A strategy needs past bars before it can decide anything. Five seconds of log after the reference
-price becomes exact, the bot warms each series up from the server's marks history, at the widest
-resolution that divides the bar length:
+Each bar covers one bar length of the server's time, and each bar's window starts at a whole
+multiple of the bar length from the Unix epoch. The server's marks history is its record of each
+market's reference price, kept in fixed windows. Bars are built only from moves of the reference
+price, as the marks history records them. Bars from the history and bars built from the live log
+therefore agree.
+
+A strategy needs past bars before it can decide anything. The bot warms each series up from the
+server's marks history once the log has run five seconds of the server's time past the moment the
+reference price became exact. It reads the history at the widest of its window sizes that divides
+the bar length:
 
 - the bars before the bar in which the price became exact come from the history;
 - that bar starts from the history's record for the bar's window;
@@ -157,9 +160,9 @@ snapshot of the account that matches the log. They set the order, or place none,
   An order that adds to a position also needs the account's cash to stay positive.
 - **Minimum hold.** A strategy does not close a position until it has been held for the minimum
   time.
-- **Trading hours.** The bot follows a market's hours as the engine prices it. While a market is
-  halted or closed, the bot sends no order in it. The first bar after a halt or a closure is treated
-  as a gap.
+- **Trading hours.** The bot follows each market's trading hours as the engine applies them. While a
+  market is halted or closed, the bot sends no order in it. The first bar after a halt or a closure
+  is treated as a gap.
 
 A market's listing is the engine's record of the market's terms, and the log carries each new
 listing as it applies. The terms include the margin bands, which set the margin rate for each slice
@@ -263,9 +266,9 @@ before it credits a deposit. MONKEY is the platform's token.
   `claimEmissions`. With a `[claims]` section, `trader run` claims by itself once the unclaimed
   amount reaches a threshold.
 - `withdraw [--amount <USDC>]` requests a signed withdrawal, which joins a first-in, first-out
-  queue. For each part that the queue approves, the server issues a signed authorisation. The bot
-  pays each authorisation with the vault's `withdraw` as it arrives. The command ends once nothing
-  more of the request remains in the queue.
+  queue. For each part that the queue approves, the server issues a signed authorisation. As each
+  authorisation arrives, the bot submits it through the vault's `withdraw`, which pays that part.
+  The command ends once nothing more of the request remains in the queue.
 - `withdraw` without an amount pays what has already been approved.
 
 Declarations are paced under the server's budget for new accounts, which

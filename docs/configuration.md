@@ -5,6 +5,20 @@ the `CONFIG_PATH` environment variable names the file. The bot checks the whole 
 and refuses to start on any error. Every section refuses a key it does not recognise, so a misspelt
 key stops the bot rather than leaving a default in place.
 
+- [`[node]`](#node)
+- [`[state]`](#state)
+- [`[[account]]`](#account)
+- [`[[account_dir]]`](#account_dir)
+- [`[sizing]`](#sizing)
+- [`[risk]`](#risk)
+- [`[chain]`](#chain)
+- [`[funding]`](#funding)
+- [`[claims]`](#claims)
+- [`[console]`](#console)
+- [`[logging]`](#logging)
+- [`[metrics]`](#metrics)
+- [Environment](#environment)
+
 Relative paths are read from the config file's directory.
 [`config/example.toml`](../config/example.toml) is a complete config with a comment on each key.
 
@@ -104,8 +118,8 @@ its cash plus the profit or loss of its open positions.
 | `dir` | No, `"state"` | The directory in which the bot keeps one file per account, whose contents survive a restart. |
 
 Each account's file holds the account's day, its positions' opening times, and any halt caused by a
-share split. The account's day is its opening equity, and whether the daily loss limit has stopped
-it.
+share split. For the account's current day, the file records its opening equity, and whether the
+daily loss limit has stopped it.
 
 ## `[[account]]`
 
@@ -145,7 +159,7 @@ the bars of its market.
 | Key | Required | Meaning |
 | --- | --- | --- |
 | `market` | Yes | The market's symbol, such as `BTC-USD`. The market must be quoted in US dollars, priced from spot quotes and without a weekend margin. A market with trading hours is traded only while it is open. |
-| `bar` | Yes | The bar length, in whole minutes from `"1m"` to `"1d"`. Each bar's window is a whole multiple of the bar length, aligned to the Unix epoch, in the server's time. |
+| `bar` | Yes | The bar length, in whole minutes from `"1m"` to `"1d"`. Each bar covers one bar length of the server's time, and each bar's window starts at a whole multiple of the bar length from the Unix epoch. |
 | `max_slippage_bps` | Yes | How far from the quoted price a market order may be executed, in bps, from 0 to 10,000. |
 | `kind` | Yes | The strategy, with its parameters measured in bars of `bar`. A parameter of another kind is refused. Accounts that run the same strategy, with the same parameters, in the same market and bar length share one run of it. |
 | `bounds` | No | For each parameter that the console may change, its lowest and highest value, such as `{ fast = [2, 20], slow = [10, 100] }`. Each range runs from low to high, names a parameter of `kind`, and includes the value that the config sets. Without `bounds`, the console cannot change the strategy's parameters. |
@@ -314,7 +328,7 @@ The bot serves these metrics in the OpenMetrics text format:
 | `trader_orders_declined_total{account, market}` | Orders that the server rejected in its answer, counted in each market the request named, and orders that the engine rejected, counted in the market the rejection names. The engine's rejection is read from the log, whether or not an answer arrived. A request to close positions that the engine rejects as a whole counts in its first market. |
 | `trader_fills_total{account, market}` | The account's executions in the market, from the log. |
 | `trader_account_equity_usd{account}` | The account's cash plus the profit or loss of its positions, valued at each market's reference price. The value is `NaN` until the bot first values the account. |
-| `trader_account_margin_level{account}` | Equity over the margin requirement. The value is `NaN` while no margin is required, and until the bot first values the account. The engine closes positions below 0.5. |
+| `trader_account_margin_level{account}` | Equity over the margin requirement. The value is `NaN` until the bot first values the account. It is also `NaN` while no margin is required. The engine closes positions below 0.5. |
 | `trader_stream_lag_seconds` | This machine's clock when the bot reads an instruction from the log, less the time at which the server processed it. The figure includes any difference between the two machines' clocks. |
 
 ## Environment

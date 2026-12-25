@@ -45,9 +45,9 @@ which runs protocol version V86, and it supports trading servers built from that
 engine has no tagged releases yet.
 
 The bot uses that commit's own code to verify the server's attestation, to sign its requests, and to
-check every answer and stream message. A server may differ from that commit in its request
-formats, signed answers or stream messages. Such a server rejects the bot's requests or fails the
-bot's checks, and the bot then stops rather than act on the server's answers.
+check every answer and stream message. A server may differ from that commit in its request formats,
+signed answers or stream messages. Such a server rejects the bot's requests or fails the bot's
+checks, and the bot then stops rather than act on the server's answers.
 
 ## How it works
 
@@ -298,11 +298,11 @@ wait takes at most 35 seconds plus `request_timeout`, which is 45 seconds with t
 then sends about six requests for each account. They read the account and its nonce, cancel its
 orders and close its positions.
 
-The requests are paced under the server's limit, `[node.limits] per_ip`, 50 requests a second by
-default. With the default `request_timeout`, give the bot 60 seconds to stop, plus six requests for
-each account at the `per_ip` rate. For 1,000 accounts at the default rate, that is 180 seconds,
-which the Docker and systemd examples above allow. A bot with one account needs only the log's wait
-and about six requests.
+The requests are paced under the server's `[node.limits] per_ip` limit, which is 50 requests a
+second by default. With the default `request_timeout`, give the bot 60 seconds to stop, plus six
+requests for each account at the `per_ip` rate. For 1,000 accounts at the default rate, that is 180
+seconds, which the Docker and systemd examples above allow. A bot with one account needs only the
+log's wait and about six requests.
 
 **A kill in the middle of the stop leaves the accounts that the stop had not reached with their
 working orders and positions, and nothing reports which accounts those are. Before the next start,
@@ -331,7 +331,7 @@ An optional `[funding]` key pays the gas for every account's claims and withdraw
 never receives a payout. Without it, each account needs ether for its own gas. With a `[claims]`
 section, `trader run` claims each account's MONKEY once the unclaimed amount reaches a threshold.
 
-A deposit comes from the account's own wallet, unless the funding key pays it. Every claim and
+A deposit comes from the account's own wallet, unless you pass `--from-funding`. Every claim and
 withdrawal pays the account's own address. [Funding commands](docs/how-it-works.md#funding-commands)
 describes each command, including the five figures that `status` shows.
 

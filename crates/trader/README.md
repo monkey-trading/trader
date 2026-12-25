@@ -1,9 +1,9 @@
 # trader
 
 The `trader` binary trades one or many accounts against a Monkey Trading trading server. It funds
-the accounts and withdraws from them on the custody chain, and it serves the web console. The
-custody chain is the blockchain on which the vault, the contract that holds the accounts' USDC,
-runs.
+the accounts and withdraws from them on the custody chain, and it serves the web console. The vault
+is the contract that holds the accounts' USDC, and the custody chain is the blockchain on which the
+vault runs.
 
 ## What it is for
 

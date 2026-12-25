@@ -62,8 +62,8 @@ if let Some(bar) = bars.on_command(ts, Some(mark))
 }
 ```
 
-- `BarBuilder` closes a bar at the first instruction in the log past the bar's window. Windows are
-  whole multiples of the bar length, aligned to the Unix epoch.
+- `BarBuilder` closes a bar at the first instruction in the log past the bar's window. Each window
+  is one bar length long, and starts at a whole multiple of the bar length from the Unix epoch.
 - `StrategyParams::build` builds a strategy from its config section.
 - `Controls::decide` applies the account's controls to a target, as the next list shows. It returns
   an order, or the reason for placing nothing. When the daily loss limit is reached, it returns a
@@ -102,9 +102,10 @@ cargo test -p trader-core
 ```
 
 The unit tests sit beside each module. The integration tests in [`tests/`](tests) drive the crate
-through its public API. One test follows a moving-average crossover from prices to orders, against
-answers worked out by hand. Another checks the other five strategies against answers recomputed
-independently. A third checks the strategies' config sections, their limits and their edge cases.
+through its public API. One test follows the simple moving-average crossover from prices to orders,
+against answers worked out by hand. Another checks the other five strategies against answers
+recomputed independently. A third checks the strategies' config sections, their limits and their
+edge cases.
 
 ## License
 
