@@ -31,9 +31,9 @@ To sign in:
 To get a new password, delete `login.argon2` and restart the bot. `[console] tls` serves a
 certificate and key of your own in place of the generated pair.
 
-**The console's controls can stop and close every account the bot trades. Keep the password
-secret, and compare the certificate's fingerprint before you sign in, because a server that
-presents another certificate can capture the password.**
+**The console's controls can stop every account that the bot trades, and close all its positions.
+Keep the password secret, and compare the certificate's fingerprint before you sign in, because a
+server that presents another certificate can capture the password.**
 
 ## What it shows
 
@@ -41,6 +41,9 @@ A market's reference price is the price that the engine computes from the quotes
 sources. An account's equity is its balance plus the profit or loss of its open positions. The
 margin requirement is the equity that the engine requires the account to hold against those
 positions, and the margin level is equity divided by that requirement.
+
+The profit fee is the share of a closing trade's profit that the engine charges. MONKEY is the
+platform's token, and an account's entitlement is the MONKEY that the account may claim.
 
 When an account's margin level falls below 0.5, the engine closes out the account. The engine closes
 the account's positions one at a time until the margin level is back at 0.5 or above.
@@ -75,11 +78,13 @@ An account that could not start is listed as halted, with the reason and no figu
 When its key would not unlock, the console names the key file in place of an address. The totals
 count it among the accounts, but not among those reporting figures.
 
-Every figure comes from the trading server's verified answers. The console reads each account every
-`[console] refresh_interval`, five seconds by default, through the same paced connections that the
-bot trades over. Its reads use at most half of the server's per-address rate limit, so that orders
-always have the rest. With many accounts, a round of reads therefore takes longer. An answer signed
-by another key stops the bot, as it does for the bot's own reads.
+Every figure comes from the trading server's verified answers. The console asks the server for each
+account's figures every `[console] refresh_interval`, five seconds by default. It asks through the
+same paced connections that the bot trades over. Those requests use at most half of the server's
+per-address rate limit, so that orders always have the rest. With many accounts, a round of requests
+therefore takes longer.
+
+An answer signed by another key stops the bot, as it does for the bot's own requests.
 
 Figures update in the browser over a WebSocket feed, which sends what has changed once a second. A
 control that fails says so next to the control.
@@ -101,9 +106,16 @@ the console says that it was not saved.
 
 ## Funding
 
-With a `[chain]` section, the Funding page shows each account's eligibility declaration, wallet,
-balance, unclaimed MONKEY and withdrawals. It declares, deposits, claims and withdraws for the
-accounts you select, and shows each action's progress until its transactions land.
+With a `[chain]` section, the Funding page shows these figures for each account:
+
+- its eligibility declaration, the statement of its class of client that the server requires before
+  it credits a deposit;
+- its wallet and balance;
+- its unclaimed MONKEY;
+- its withdrawals.
+
+The page declares, deposits, claims and withdraws for the accounts you select. It shows each
+action's progress until its transactions land.
 
 The optional `[funding]` key pays the gas for claims and withdrawals, and can fund deposits, but
 never receives a payout. With a `[chain]` section, the bot unlocks the funding key when it starts.
@@ -127,9 +139,10 @@ The bot exits if the key does not unlock.
 - A transaction that is still pending when its job ends is followed to its receipt for an hour, and
   its row shows the outcome.
 
-While the console is open, the bot reads the funding figures in the background, using at most a
-quarter of the server's per-address rate limit. It reads first the accounts that it has never read
-and those that a job has changed, and answers from its latest reads.
+While the console is open, the bot fetches the funding figures in the background, using at most a
+quarter of the server's per-address rate limit. It fetches first the accounts that it has never
+fetched, and those that a job has changed. The console answers from the figures that it fetched
+last.
 
 ## Security
 
@@ -177,9 +190,17 @@ shows the message. The codes of a refused request include these:
 | `account_halted` | The account is halted, so its controls do nothing |
 | `out_of_bounds` | A changed parameter lies outside the limits that its `bounds` key sets |
 
-An account that could not start carries a code that says why. That code is one of `key_locked`,
-`account_refused`, `account_unread`, `no_balance`, `position_elsewhere`, `controls_unreadable` and
-`market_unsupported`.
+An account that could not start carries a code that says why:
+
+| Code | Meaning |
+| --- | --- |
+| `key_locked` | The account's key did not unlock |
+| `account_refused` | The account could not be made ready, for example because the config lists it twice |
+| `account_unread` | The server's answer for the account could not be read |
+| `no_balance` | The server has never credited the account |
+| `position_elsewhere` | The account holds a position in a market that its config does not trade |
+| `controls_unreadable` | The controls that the console saved for the account could not be read |
+| `market_unsupported` | A market that the account trades is not listed, or the bot cannot follow it |
 
 ## The app
 
@@ -198,15 +219,15 @@ To build the app into the bot:
    ```
 
 2. Build the bot after the app. The bot embeds `console/dist` when it is built, and then serves the
-   app at `/`.
+   app at `/`. The parentheses keep the shell in `console/` for the commands below.
 
    ```shell
-   cd ..
-   cargo build --workspace
+   (cd .. && cargo build --workspace)
    ```
 
-To work on the app without a bot, run the stand-in API. It serves four sample accounts, one of
-whose keys would not unlock, over plain HTTP on loopback, and prints its address and password:
+To work on the app without a bot, run the stand-in API from `console/`. It serves four sample
+accounts, one of whose keys would not unlock, over plain HTTP on loopback, and prints its address
+and password:
 
 ```shell
 npm run stub

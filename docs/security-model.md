@@ -26,9 +26,12 @@ The quote's certificate chain must reach a vendor root pinned in `engine-verify`
 certificate of the processor's maker. The quote must also match one of the releases. From then on,
 the bot accepts only connections that present the TLS key that the attestation names.
 
+The attested enclave key is the signing key that the attestation names, and the enclave address is
+that key's address.
+
 Every call carries a fresh challenge. The attested enclave key signs the answer, the request and the
 challenge together. The bot uses an answer only once that signature verifies. The bot checks every
-message of its stream connection against the attested enclave address before it reads the message. A
+message of its stream connection against the enclave address before it reads the message. A
 production build refuses a mock attestation, an extra attestation root and a pinned TLS key.
 
 When an answer fails its signature check, the bot halts, exits with a non-zero status and leaves the
@@ -100,9 +103,9 @@ Prometheus metrics, which name the accounts and their equity, are served only on
 
 Known limits:
 
-- The bot trusts the machine it runs on. Anyone who can read the keystores and their passwords,
-  whether the configuration takes a password from a file or from the bot's environment, holds the
-  keys. Anyone who can read the bot's memory holds the unlocked keys.
+- The bot trusts the machine it runs on. Anyone who can read the keystores and their passwords holds
+  the keys, whether the configuration takes each password from a file or from the bot's environment.
+  Anyone who can read the bot's memory holds the unlocked keys.
 
 ## Releases
 

@@ -9,8 +9,13 @@ order.
 ## What it is for
 
 The [`trader`](../trader/README.md) binary feeds this crate the log's price updates and each
-account's state, and sends the orders it returns. The crate performs no input or output. It reads
-no clock, file, environment variable or network, and uses no randomness.
+account's state, and sends the orders it returns. The crate performs no input or output, and uses
+no randomness. It reads none of these:
+
+- a clock;
+- a file;
+- an environment variable;
+- the network.
 
 Time and prices reach the crate as arguments. The strategies are therefore tested without a network,
 and a recorded log replays through the crate to the same decisions. Amounts use the engine's

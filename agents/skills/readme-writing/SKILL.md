@@ -17,14 +17,6 @@ README, each crate's or directory's README, `SECURITY.md` and the pages under `d
 is the one that the interface-copy rule of the Monkey Trading web app sets for the app's help text.
 The owner has called that help text the best written English in the project.
 
-The web app, in which traders trade, lives in a separate repository, and is not this bot's console.
-This skill carries everything that it needs from the web app's rule.
-
-A README is also the front door. A stranger who has just found the repository wants to know what it
-is, how to get it and what it provides. They then want to know how to run it, how to talk to it, how
-to help, and under what licence. A README answers those questions in that order, for the code as it
-is today, and links out for everything else.
-
 - [The standard](#the-standard)
 - [Who reads it](#who-reads-it)
 - [The model: go-ethereum's README](#the-model-go-ethereums-readme)
@@ -38,6 +30,14 @@ is today, and links out for everything else.
 - [Status and limits](#status-and-limits)
 - [When to update a page](#when-to-update-a-page)
 - [Check before it lands](#check-before-it-lands)
+
+The web app, in which traders trade, lives in a separate repository, and is not this bot's console.
+This skill carries everything that it needs from the web app's rule.
+
+A README is also the front door. A stranger who has just found the repository wants to know what it
+is, how to get it and what it provides. They then want to know how to run it, how to talk to it, how
+to help, and under what licence. A README answers those questions in that order, for the code as it
+is today, and links out for everything else.
 
 ## The standard
 
@@ -92,8 +92,8 @@ pages.
 | Before | After |
 |---|---|
 | A halt, for an answer or frame signed by another key, a log message or listing the bot cannot follow, or every account having stopped, changes nothing: no cancel and no close, so the accounts are left as they are for their users, with a Critical alert and a non-zero exit | The bot halts when it reads an answer or a stream message signed by another key. It also halts when it meets a log message or a market listing that it cannot follow. It halts as well when every account has stopped. A halt changes nothing. The bot cancels no order and closes no position, and leaves the accounts as they are for their owners. It raises a Critical alert and exits with a non-zero status. |
-| On SIGINT or SIGTERM the bot cancels each account's resting orders and, with `close_on_stop`, closes its positions, which takes the log's wait of up to 45 seconds and then, for each account, about six requests (reads, a nonce, a cancel and a close) paced under the node's `[node.limits] per_ip`, 50 a second by default. | On SIGINT or SIGTERM, the bot cancels each account's working orders. For an account with `close_on_stop`, it also closes the positions. It first waits for the log to pass every order that could still be executed, for up to 45 seconds with the default `request_timeout`. It then sends about six requests for each account. They read the account and its nonce, cancel its orders and close its positions. The requests are paced under the server's `[node.limits] per_ip` limit, which is 50 requests a second by default. |
-| At this loss in a UTC day the account is flattened and stopped until the next day: `{ usd = "..." }`, above 0, or `{ equity_bps = ... }`, from 1 to 10,000 bps of the day's opening equity. | This value is the loss in one UTC day at which the account's positions are closed and the account is stopped until the next day. Set it as `{ usd = "..." }`, a dollar amount above 0. Or set it as `{ equity_bps = ... }`, from 1 to 10,000 bps of the day's opening equity. |
+| On SIGINT or SIGTERM the bot cancels each account's resting orders and, with `close_on_stop`, closes its positions, which takes the log's wait of up to 45 seconds and then, for each account, about six requests (reads, a nonce, a cancel and a close) paced under the node's `[node.limits] per_ip`, 50 a second by default. | On SIGINT or SIGTERM, the bot cancels each account's working orders. For an account with `close_on_stop`, it also closes the positions. It first waits for the log to pass every order that could still be executed. `request_timeout` is how long one call to the trading server may take, 10 seconds by default, and the wait takes at most 45 seconds with that default. It then sends about six requests for each account. They read the account and its nonce, cancel its orders and close its positions. The requests are paced under the server's `[node.limits] per_ip` limit, which is 50 requests a second by default. |
+| At this loss in a UTC day the account is flattened and stopped until the next day: `{ usd = "..." }`, above 0, or `{ equity_bps = ... }`, from 1 to 10,000 bps of the day's opening equity. | `daily_loss` is the loss in one UTC day at which the account's positions are closed and the account is stopped until the next day. Set it as `{ usd = "..." }`, a dollar amount above 0. Or set it as `{ equity_bps = ... }`, from 1 to 10,000 bps of the day's opening equity. |
 | Each account tracks its own nonce, moved on after an order the engine used, and read again from `/v1/accounts/{address}/nonce` after any refusal, rejection or unanswered order. | Each account tracks its own nonce, and moves it on after an order that the engine used. After any refusal, rejection, or order that received no answer, the bot reads the account's nonce again from `/v1/accounts/{address}/nonce`. |
 
 ### Words to use
@@ -208,17 +208,17 @@ this skill's standard. Formal sentences run longer than compressed ones, so a RE
 A crate README tells someone who opens the directory what the crate is for, and how to use and test
 it. It uses these sections, in this order:
 
-1. **Title and one line:** the crate's name and what it does.
-2. **What it is for:** a short paragraph on its job and what depends on it. It also names the one or
-   two properties that the crate guarantees, such as no IO, or acting only on signed answers.
-3. **Using it:** the entry points a caller uses, such as types, functions, binaries or endpoints,
-   with a short example.
-4. **Layout:** at most a table of its top-level modules or directories, one line each. Never one row
-   per file.
-5. **Configuration:** the environment variables or config sections it reads, with defaults. Leave
-   the section out if there are none.
-6. **Testing:** the commands that test it, and any that need extra tools or a quiet machine.
-7. **License:** one sentence.
+1. **Title and one line.** Give the crate's name and say what it does.
+2. **What it is for.** Give a short paragraph on its job and what depends on it. Name the one or two
+   properties that the crate guarantees, such as no IO, or acting only on signed answers.
+3. **Using it.** Show the entry points a caller uses, such as types, functions, binaries or
+   endpoints, with a short example.
+4. **Layout.** Give at most a table of its top-level modules or directories, one line each. Never
+   give one row per file.
+5. **Configuration.** List the environment variables or config sections it reads, with defaults.
+   Leave the section out if there are none.
+6. **Testing.** Give the commands that test it, and say which need extra tools or a quiet machine.
+7. **License.** Give one sentence.
 
 A crate README runs to 40 to 150 lines. A crate that needs more is documenting its internals, which
 belong in module docs (`//!`) next to the code they describe.
@@ -242,11 +242,11 @@ belong in module docs (`//!`) next to the code they describe.
   and everything else stays in `agents/`.
 - **Unbacked claims.** Never write "fast", "secure", "robust", "seamless", "battle-tested",
   "production-grade", "comprehensive", "powerful" or "simply". State the number or the mechanism.
-- **Other organisations' names**, competitors and reference products. Name a vendor the code uses
-  where the reader needs it.
+- **Other organisations' names.** Never name another organisation, a competitor or a reference
+  product. Name a vendor that the code uses where the reader needs it.
 - **Claims about returns.** Describe a strategy by what it computes and when it trades. Never say
   that a strategy has an edge, or that it lacks one, and never state or imply what it earns.
-- **Legal analysis** of any kind.
+- **Legal analysis.** Never include legal analysis of any kind.
 - **Decoration.** Use no emoji, and no badge unless it is true and useful, such as CI status, docs
   or chat. A short page has no table of contents, and no heading sits over a single sentence.
 
@@ -263,8 +263,9 @@ A rewrite that takes text out of a page moves each true fact to where its reader
 Text that becomes a comment follows [code-comments](../../rules/code-comments.md). It is cut to the
 sentences the code needs, not pasted whole.
 
-A page longer than about 300 lines opens, after its first paragraph, with a list of links to its
-`##` sections, so that a reader can go straight to their case. A shorter page has no such list.
+A page longer than about 300 lines opens with a list of links to its `##` sections. The list comes
+after the first paragraph, so that a reader can go straight to their case. A shorter page has no
+such list.
 
 ## Other public pages
 
@@ -292,12 +293,12 @@ drops one to shorten the page.
 A guide's reader is a user setting something up or fixing it, such as running the bot or its
 console. Each guide, or each procedure within one, follows the same order:
 
-1. **When to use it:** the goal, symptom or decision that brings the reader here, in one or two
-   sentences.
-2. **What it does:** what runs, what it sets up, and what is real or simulated.
-3. **What to do:** numbered steps, one action each, with the exact command in a fenced block and the
-   output that shows it worked.
-4. **How to tell it worked,** and what to do when it did not.
+1. **When to use it.** State the goal, symptom or decision that brings the reader here, in one or
+   two sentences.
+2. **What it does.** Say what runs, what it sets up, and what is real or simulated.
+3. **What to do.** Give numbered steps, one action each, with the exact command in a fenced block
+   and the output that shows it worked.
+4. **How to tell it worked.** Say how to tell, and what to do when it did not.
 
 Background that the reader does not need in order to act goes after the procedure, or in the code's
 comments. A warning sits in bold at the step it applies to.
@@ -343,7 +344,8 @@ Follow [writing-style](../../rules/writing-style.md), and also:
 - Prefer the repository's own scripts and its `cargo` or `npm` commands to long hand-written
   pipelines.
 - A pull request that changes a public page lists each command that its author ran, with its
-  result. It then names each command that the author did not run, why, and what ran in its place.
+  result, after the bullets of its body and before the issue line. It then names each command that
+  the author did not run, why, and what ran in its place.
 
 That list in the body is the evidence that [Check before it lands](#check-before-it-lands) asks for.
 It is the one exception to the rule in `agent-create-pr` against a test plan in the body.
@@ -359,8 +361,8 @@ State status as a short present-tense table or paragraph:
 | Releases | None tagged yet |
 
 Say plainly what holds no real funds, what is mocked and what is not built. Keep the limits that a
-user must know, such as orders left behind by a kill during the stop, in "How it works" or the
-running instructions. Never put them in a disclaimer.
+user must know in "How it works" or the running instructions, and never in a disclaimer. Two such
+limits are orders left behind by a kill during the stop, and withdrawals waiting in the queue.
 
 ## When to update a page
 
@@ -397,6 +399,7 @@ a change only touches is not a finding against it.
 - [ ] Every sentence names its subject, holds one idea and one condition, and uses the words in
   [Words to use](#words-to-use). No sentence compresses a condition into an aside.
 - [ ] A rewritten page keeps every fact, figure and limit of the page it replaces.
+- [ ] Every commit hash in prose is a link to the commit.
 - [ ] No sentence names a competitor or a product that the design is modelled on. No sentence says
   what a strategy earns, or whether it has an edge.
 - [ ] No sentence has more than 30 words, no paragraph or list item has more than five lines, and

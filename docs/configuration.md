@@ -1,9 +1,9 @@
 # Configuration
 
-`trader run` and `trader accounts` read one TOML file, named by `--config` or, without it, by the
-`CONFIG_PATH` environment variable. The bot checks the whole file when it starts, and refuses to
-start on any error. Every section refuses a key it does not recognise, so a misspelt key stops the
-bot rather than leaving a default in place.
+`trader run` and `trader accounts` read one TOML file, which `--config` names. Without `--config`,
+the `CONFIG_PATH` environment variable names the file. The bot checks the whole file when it starts,
+and refuses to start on any error. Every section refuses a key it does not recognise, so a misspelt
+key stops the bot rather than leaving a default in place.
 
 Relative paths are read from the config file's directory.
 [`config/example.toml`](../config/example.toml) is a complete config with a comment on each key.
@@ -45,7 +45,7 @@ a config value.
 `type = "sev_snp"` verifies an AMD SEV-SNP report, as the engine's `engine verify-attestation`
 command does. The report's certificate chain must end at a vendor root compiled into the bot. A
 vendor root is a certificate of the processor's maker. These fields of the report must match one of
-the release manifests listed below:
+the release manifests that the `releases` key names:
 
 - the launch measurement, a hash of the code that the enclave started with;
 - the guest policy, the protections that the enclave was launched under;
@@ -82,6 +82,8 @@ value.
 | `connections` | No, `4` | How many HTTP connections to the server the bot keeps open, in addition to the stream, from 1 to 16. The server limits connections per address with `api.max_connections_per_ip`. |
 
 ## `[state]`
+
+An account's equity is its cash plus the profit or loss of its open positions.
 
 | Key | Required | Meaning |
 | --- | --- | --- |
@@ -147,8 +149,9 @@ computes and when it is long, short or flat.
 ## `[[account_dir]]`
 
 Every `.json` keystore in a directory is an account. All of them share one password source and the
-same strategies. The accounts trade independently, and each has its own nonce, positions, orders and
-saved state. A directory with no keystore is refused.
+same strategies. The accounts trade independently. Each account has its own positions, orders and
+saved state, and its own nonce, the counter that numbers its signed requests. A directory with no
+keystore is refused.
 
 | Key | Required | Meaning |
 | --- | --- | --- |
@@ -169,7 +172,7 @@ plus the profit or loss of its open positions.
 | `by` | Yes | `"fixed_notional"` opens a position of `notional` US dollars. `"equity_fraction"` opens a position of `bps` of the account's equity. A position already on the strategy's side keeps its size. |
 | `notional` | With `fixed_notional` | The position's notional value in US dollars, above 0 and at most 1,000,000,000. |
 | `bps` | With `equity_fraction` | The position's notional value in bps of equity, from 1 to 100,000. |
-| `max_leverage` | Yes | The most leverage the account takes on, as notional value over equity. It must be above 0, at most 1,000, and below the market's own maximum leverage, which the market's first margin band sets. The server also holds an account to the margin floor of its volume tier. On the production settings, that floor limits a position to 20 times leverage at tier 0, and 50 times at tier 1. The server declines an order above that floor with `insufficient_margin`. Set this `max_leverage` below the account's `max_leverage` in the account endpoint, `GET /v1/accounts/{address}`. |
+| `max_leverage` | Yes | The most leverage the account takes on, as notional value over equity. It must be above 0, at most 1,000, and below the market's own maximum leverage. A market's margin bands set its margin rate for each slice of a position's notional value, and the first band sets the maximum leverage. The server also holds an account to the margin floor of its volume tier. On the production settings, that floor limits a position to 20 times leverage at tier 0, and 50 times at tier 1. The server declines an order that would take the account past that leverage with `insufficient_margin`. Set this `max_leverage` below the account's `max_leverage` in the account endpoint, `GET /v1/accounts/{address}`. |
 
 ## `[risk]`
 
@@ -189,9 +192,13 @@ an account's open positions need.
 ## `[chain]`
 
 This section names the custody chain on which the vault runs, which is Arbitrum in production.
-`trader accounts status`, `deposit`, `claim` and `withdraw`, the `[claims]` section, and the
-console's funding actions all need it. Without this section, the bot trades and records
-declarations, and the chain actions fail.
+These parts of the bot need it:
+
+- the `trader accounts` commands `status`, `deposit`, `claim` and `withdraw`;
+- the `[claims]` section;
+- the console's funding actions.
+
+Without this section, the bot trades and records declarations, and the chain actions fail.
 
 When the config has both `[console]` and `[chain]`, `trader run` unlocks the `[funding]` key when
 it starts. It does the same when the config has `[claims]`. It exits if the key does not unlock. A
@@ -255,7 +262,7 @@ Every start prints the certificate's SHA-256 fingerprint. To get a new password,
 | `bind` | No, `"0.0.0.0:8443"` | The address and port the console listens on. By default it listens on every interface, so it is reachable at `https://<host>:8443`. |
 | `data_dir` | No, `"data"` | Where the console keeps its generated certificate and key, the login's hash, and the controls set through it, which a restart keeps. |
 | `tls` | No | `{ cert = "...", key = "..." }`, PEM files to serve in place of the generated certificate. |
-| `refresh_interval` | No, `"5s"` | How often the console reads each account from the server, at least once a second. The reads use at most half of `[node.limits] per_ip`, so with many accounts a round of reads takes longer. |
+| `refresh_interval` | No, `"5s"` | How often the console asks the server for each account's figures, at least once a second. Those requests use at most half of `[node.limits] per_ip`, so with many accounts a round of requests takes longer. |
 
 ## `[logging]`
 

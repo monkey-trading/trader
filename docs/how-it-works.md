@@ -47,11 +47,11 @@ A development build can instead accept a development server's simulated attestat
 nothing. If the attestation does not verify, the bot raises a Critical alert and stops before it
 reads anything else.
 
-The bot accepts signatures only from the key that the attested enclave address identifies. The TLS
-key that the attestation names is the only key that the bot's connections accept from then on. The
-enclave address is never taken from the config.
+The enclave address is the address of the enclave's signing key, as the attestation names it. The
+bot accepts signatures only from that key. The TLS key that the attestation names is the only key
+that the bot's connections accept from then on. The enclave address is never taken from the config.
 
-- Every REST call goes over TLS 1.3 to a server that holds the attested key. Each call carries a
+- Every REST call goes over TLS 1.3 to a server that holds the attested TLS key. Each call carries a
   fresh random challenge, and the bot verifies the signed answer with the engine's `engine-wire`
   code.
 - The bot reads the public log over one signed stream connection, and verifies every message with
@@ -62,13 +62,17 @@ enclave address is never taken from the config.
 
 ## Many accounts on one stream
 
+A market's reference price is the price that the engine computes from the quotes of the market's
+sources. A bar is the last reference price in a window of fixed length. A strategy turns each
+completed bar into a target position: long, short or flat.
+
 One process trades every account in the config, each on its own key, over one stream connection.
 The bot reads the log once. Each price update moves its market's reference price once, and each
 combination of market and bar length has one series of bars.
 
-A strategy with one set of parameters runs once on a series, however many accounts trade it. When
-a bar completes, each account that reads it receives a target position. The account's controls turn
-that target into an order, or into no order.
+A strategy with one set of parameters runs once on a series, however many accounts trade it. When a
+bar completes, each account that trades that series receives a target position. The account's
+controls turn that target into an order, or into no order.
 
 When it starts, the bot reads the markets and each account's positions and balance. From then on,
 each position follows its account's executions in the log. The bot reads the account again after
@@ -83,7 +87,7 @@ its executions, before each decision to trade, and every minute.
   that account alone. The other accounts carry on, and the run exits with a non-zero status when it
   ends.
 
-An account cannot start in any of these cases, and the bot then acts as the last item above says:
+An account cannot start in any of these cases:
 
 - the account's key does not unlock;
 - the server has never credited the account, or its balance is empty;
@@ -155,10 +159,10 @@ snapshot of the account that matches the log. They set the order, or place none,
   halted or closed, the bot sends no order in it. The first bar after a halt or a closure is treated
   as a gap.
 
-A market's listing is the engine's record of the market's terms. The terms include the margin bands,
-which set the margin rate for each slice of a position's notional value. The members who govern the
-platform can also tighten a market's terms at once, by a fast-path vote. The tighter terms are
-called a restriction.
+A market's listing is the engine's record of the market's terms, and the log carries each new
+listing as it applies. The terms include the margin bands, which set the margin rate for each slice
+of a position's notional value. The members who govern the platform can also tighten a market's
+terms at once, by a fast-path vote. The tighter terms are called a restriction.
 
 These changes to a traded market stop the accounts that trade that market, and leave the others
 trading:
@@ -166,18 +170,19 @@ trading:
 - **A listing that gives the market a weekend margin.** A weekend margin rises as the market's
   weekend closure nears. The bot's margin requirement does not follow it.
 - **A fast-path vote that raises the market's margin bands.** The vote puts its stricter bands into
-  the market's listing at once, with no listing for the bot to follow. The bot reads a market's
-  bands only when it starts.
+  the market's listing at once, but the log carries no new listing for the bot to follow. The bot
+  reads a market's bands only when it starts.
 - **A relisting that sets margin bands below the ones the bot holds,** on any slice of notional
   value. A relisting replaces the market's listing. The engine keeps a restriction's stricter bands
   across a relisting, and the bot cannot tell whether such a restriction still applies.
 
-A vote that the engine applies in full is a listing like any other, which the bot follows.
+A vote that the engine applies in full, rather than as a restriction, arrives in the log as a new
+listing like any other. The bot follows that listing.
 
 A share split in a traded market halts the bot, and so does a corporate action in a traded market
-that fails. A warm-up uses only the history after the last step between neighbouring closes of more
-than 40% down or more than 67% up. Only a split produces such a step. The bot does not detect a
-split smaller than two for one, nor a split that happens while it is stopped.
+that fails. A warm-up uses only the history after the last step between the closing prices of
+neighbouring bars of more than 40% down or more than 67% up. Only a split produces such a step. The
+bot does not detect a split smaller than two for one, nor a split that happens while it is stopped.
 
 Orders are signed market orders toward each strategy's target, on the account's next nonce, quoted
 at the last reference price. When the server declines an order, the bot logs the server's reason
@@ -237,7 +242,9 @@ they are for their owners to inspect. It raises a Critical alert and exits with 
 
 ## Funding commands
 
-`trader accounts` acts for every account in the config, or for each one that `--account` names.
+`trader accounts` acts for every account in the config, or for each one that `--account` names. The
+eligibility declaration is the statement of an account's class of client that the server requires
+before it credits a deposit. MONKEY is the platform's token.
 
 - `status` shows each account's eligibility declaration, wallet, balance, unclaimed MONKEY and
   withdrawals.

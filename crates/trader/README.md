@@ -14,8 +14,9 @@ This crate does everything that involves the outside world:
 - the metrics listener.
 
 The decisions themselves come from [`trader-core`](../trader-core/README.md), which performs no
-input or output. Those decisions start from bars and end in target positions and orders. A bar is a
-market's last reference price in a window of fixed length.
+input or output. Those decisions start from bars and end in target positions and orders. A
+market's reference price is the price that the engine computes from the quotes of the market's
+sources. A bar is a market's last reference price in a window of fixed length.
 
 The crate guarantees two properties. First, it acts only on answers and log messages that verify
 against the enclave's key. That key never comes from the config. The enclave is the protected
@@ -52,6 +53,11 @@ shows how to write, and `<address>` is one of its accounts.
 | `accounts deposit --amount <USDC>` | Deposits USDC from each account's wallet, or with `--from-funding` from the funding key's, and waits for the credit |
 | `accounts claim` | Claims each account's MONKEY to the account |
 | `accounts withdraw [--amount <USDC>]` | Withdraws USDC to each account's own wallet, and pays withdrawals already approved |
+
+The eligibility declaration is the statement of an account's class of client that the server
+requires before it credits a deposit. MONKEY is the platform's token. The optional funding key,
+which the config's `[funding]` section names, pays gas and can fund deposits, but never receives a
+payout.
 
 `--account <address>` limits an `accounts` command to one account, and can be repeated. Every
 command reads `--config`, or the file that `CONFIG_PATH` names. The `accounts` commands other than
@@ -106,7 +112,10 @@ cargo test -p trader --locked --features production --lib production_build
 - `production_build` checks what a production build refuses.
 
 The scenario scripts run the bot against a development trading server. Each needs what
-`scripts/dev-stack.sh` needs, and `TRADER_BIN` runs a bot that is already built:
+`scripts/dev-stack.sh` needs, and `TRADER_BIN` runs a bot that is already built.
+`scripts/dev-stack.sh --chain` adds a local Anvil chain. It deploys the vault and a mock USDC from
+the pinned engine commit's contracts, funds the house with 5,000,000 mock USDC, and prints the
+`[chain]` section. The scripts are these:
 
 | Script | What it runs | Time |
 | --- | --- | --- |
@@ -128,9 +137,10 @@ DEMO_WORK_DIR=<work directory> DEMO_NODE_FILE=<file> ./scripts/demo-bots.sh star
 DEMO_WORK_DIR=<work directory> ./scripts/demo-bots.sh stop
 ```
 
-`<work directory>` is an absolute path. For `start`, no directory may exist at that path yet, and
-the script creates it for the bot's keys, config, log and process ID. For `stop`, give the same path
-that `start` was given. `<file>` holds the `[node]` section that `scripts/dev-stack.sh` prints.
+`<work directory>` is an absolute path. For `start`, no directory may exist at that path yet. The
+script creates the directory to hold the bot's keys, its config, its log and its process ID. For
+`stop`, give the same path that `start` was given. `<file>` holds the `[node]` section that
+`scripts/dev-stack.sh` prints.
 
 - `start` writes a key for each account and one config, funds and declares the accounts, and runs
   the bot in the background.

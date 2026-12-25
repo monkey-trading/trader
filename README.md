@@ -1,6 +1,6 @@
 # trader
 
-The trader is an open-source trading bot for
+trader is an open-source trading bot for
 [Monkey Trading](https://github.com/monkey-trading/engine). It runs technical trading strategies on
 one or many accounts. Before it acts on an answer from the trading server, it verifies the server's
 signature on that answer. It also serves a web console for watching and controlling the accounts.
@@ -20,9 +20,9 @@ Monkey Trading is a platform for trading contracts for difference against a hous
 account that takes the other side of every trade. The platform's rules are the public code of its
 engine.
 
-The bot trades through the same signed API as any other client. Each account is a funded key of its
-own, and each account trades its own markets, with one strategy in each market. One process trades
-every account in its config over a single connection to the server's public log.
+The bot trades through the same signed API as any other client. Each account has its own key and
+funds, and trades its own markets, with one strategy in each market. One process trades every
+account in its config over a single connection to the server's public log.
 
 ## Status
 
@@ -31,7 +31,7 @@ The bot has not been released, and has never held real funds.
 | Part | State |
 | --- | --- |
 | Trading | Runs end to end against a development trading server, with one account or many |
-| Deposits, MONKEY claims and withdrawals | Run against a local chain with the custody vault |
+| Deposits, claims of MONKEY (the platform's token) and withdrawals | Run against a local chain with the custody vault, the contract that holds the accounts' USDC |
 | Web console | Runs against a development trading server |
 | Releases | No version has been tagged yet, so the bot is built from source |
 
@@ -45,7 +45,7 @@ engine has no tagged releases yet.
 The bot uses that commit's own code to verify the server's attestation, to sign its requests, and to
 check every answer and stream message. A server may differ from that commit in its request
 formats, signed answers or stream messages. Such a server rejects the bot's requests or fails the
-bot's checks, and the bot then stops rather than act on them.
+bot's checks, and the bot then stops rather than act on the server's answers.
 
 ## How it works
 
@@ -134,7 +134,7 @@ as `ghcr.io/monkey-trading/trader:<tag>` for both platforms. All of them are pro
 | --- | --- |
 | `trader run` | Trades the configured accounts until stopped, and serves the console. Example: `trader run --config /etc/trader/trader.toml` |
 | `trader addresses` | Prints the address of every account in the config, for funding and declaring them. Example: `trader addresses --config trader.toml` |
-| `trader accounts` | Shows each account's status, records its eligibility declaration, deposits USDC, claims MONKEY and withdraws. Example: `trader accounts --config trader.toml status` |
+| `trader accounts` | Shows each account's status, records its eligibility declaration (its statement of its class of client), deposits USDC, claims MONKEY and withdraws. Example: `trader accounts --config trader.toml status` |
 
 | Part | Purpose |
 | --- | --- |
@@ -198,15 +198,15 @@ sudo install -d -m 700 -o trader -g trader /etc/trader /var/lib/trader
 Put these files in `/etc/trader`:
 
 - `trader.toml`, written from [`config/example.toml`](config/example.toml). It names the
-  server's `url`, `chain_id` and `vault`, and sets `[node.limits]` to the server's own limits. It
-  sets `[state] dir = "/var/lib/trader"` and, with a console,
-  `[console] data_dir = "/var/lib/trader/console"`, because the bot writes only under
-  `/var/lib/trader`. [Configuration](docs/configuration.md) documents every key.
+  server's `url`, `chain_id` and `vault`, and sets `[node.limits]` to the server's own limits. The
+  bot writes only under `/var/lib/trader`, so the file sets `[state] dir = "/var/lib/trader"`. With
+  a console, it also sets `[console] data_dir = "/var/lib/trader/console"`.
+  [Configuration](docs/configuration.md) documents every key.
 - The release manifest of the engine release that the server runs, as that release publishes it,
   named in `[node.attestation] releases`. A release manifest identifies the code that a release
   runs. The bot verifies the server's attestation against it before anything else, and trusts no
   other signing key.
-- The account keys, as encrypted keystores, the files that wallets export, and the files that
+- The account keys, as encrypted keystores in the format that wallets export, and the files that
   hold their passwords.
 
 With one key, `trader.toml` names it in an `[[account]]` table, with the markets it trades:
@@ -228,8 +228,8 @@ slow = 20
 With many keys, add an `[[account]]` table for each. Or put the keystores in one directory with one
 password, and name the directory in an `[[account_dir]]` table, as
 [`config/example.toml`](config/example.toml) shows. Every `.json` keystore in the directory is an
-account, with its own key and positions, over the one stream connection. Each account also keeps
-its own nonce, the counter that numbers its signed requests.
+account. Each account trades on its own key and positions, and all of them share the one stream
+connection. Each account also keeps its own nonce, the counter that numbers its signed requests.
 
 `trader addresses --config /etc/trader/trader.toml` prints each account's address. Declare and fund
 each account before the bot trades it, with `trader accounts` as
@@ -324,8 +324,8 @@ trader accounts --config bot.toml withdraw --amount 250
 ```
 
 The `status` command shows each account's declaration, wallet, balance, unclaimed MONKEY and
-withdrawals. A deposit comes from the account's own wallet, or from the funding key's wallet with
-`deposit --from-funding`. Every claim and withdrawal pays the account's own address.
+withdrawals. A deposit comes from the account's own wallet, unless the funding key pays it as the
+next paragraph describes. Every claim and withdrawal pays the account's own address.
 [Funding commands](docs/how-it-works.md#funding-commands) describes each command.
 
 An optional `[funding]` key pays the gas for every account's claims and withdrawals, and
@@ -337,10 +337,9 @@ section, `trader run` claims each account's MONKEY once the unclaimed amount rea
 names, and exits if the key does not unlock. The key's password must therefore be in the bot's own
 environment or file, not only where you run `trader accounts`.
 
-`./scripts/dev-stack.sh --chain` adds a local Anvil chain, with the vault and a mock USDC deployed
-from the pinned engine commit's contracts, and the house funded with 5,000,000 mock USDC. It prints
-the `[chain]` section as well. [The `trader` crate](crates/trader/README.md#testing) describes the
-script that runs these commands on that chain, and a demonstration bot of several accounts.
+`./scripts/dev-stack.sh --chain` adds a local Anvil chain with the vault and a mock USDC, and prints
+its `[chain]` section. [The `trader` crate](crates/trader/README.md#testing) describes that chain,
+the script that runs these commands on it, and a demonstration bot of several accounts.
 
 ### The console
 
