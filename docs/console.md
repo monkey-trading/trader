@@ -51,8 +51,8 @@ When an account's margin level falls below 0.5, the engine closes out the accoun
 the account's positions one at a time until the margin level is back at 0.5 or above.
 
 A bar is the last reference price in a window of fixed length, and each strategy reads a series of
-bars. Before a strategy can decide, it needs past bars. The bot loads them in a warm-up, from the
-server's marks history, the server's record of each market's reference price.
+bars. Before a strategy can decide, it needs past bars. The server's marks history is its record of
+each market's reference price, and the bot loads past bars from it in a warm-up.
 
 The overview lists every account in the config, in the config's order, and the totals across all
 accounts. For each account, the overview shows these figures:
@@ -123,9 +123,10 @@ With a `[chain]` section, the Funding page shows these figures for each account:
 The page declares, deposits, claims and withdraws for the accounts you select. It shows each
 action's progress until its transactions land.
 
-The optional `[funding]` key pays the gas for claims and withdrawals, and can fund deposits, but
-never receives a payout. With a `[chain]` section, the bot unlocks the funding key when it starts.
-The bot exits if the key does not unlock.
+Every transaction on the custody chain pays gas, a fee in ether. The optional `[funding]` key pays
+the gas for claims and withdrawals, and can fund deposits, but never receives a payout. With a
+`[chain]` section, the bot unlocks the funding key when it starts. The bot exits if the key does not
+unlock.
 
 - Each action runs as a background job for each account named in the request, and the job ends
   once its transactions land. An account whose job has not ended cannot start another.
@@ -141,8 +142,8 @@ The bot exits if the key does not unlock.
 - Four jobs can work at once. A job holds its place only while it signs, sends or follows a
   transaction, or while it asks the server something. Jobs that wait for a credit or a payout
   therefore do not hold up the short ones.
-- One key sends one transaction at a time. Only one deposit from the funding key at a time sets the
-  funding key's allowance and spends it.
+- One key sends one transaction at a time. Only one deposit from the funding key at a time approves
+  the vault to draw the funding key's USDC, and then spends that approval.
 - A transaction that is still pending when its job ends is followed to its receipt for an hour, and
   its row shows the outcome.
 

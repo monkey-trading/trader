@@ -95,8 +95,14 @@ value.
 | `fresh_accounts` | No, `{ per_minute = 600, burst = 20 }` | The server's `api.fresh_accounts.per_client` limit, under which `trader accounts declare` paces declarations. A production server allows at most 12 a minute, with a burst of 6. Both values must be above zero. |
 | `connections` | No, `4` | How many HTTP connections to the server the bot keeps open, in addition to the stream, from 1 to 16. The server limits connections per address with `api.max_connections_per_ip`. |
 
-`per_account` covers orders, cancellations, requests to close positions, declarations and
-withdrawals. An account's volume tier is the level that its trading volume reaches, and the server's
+`per_account` covers these signed requests:
+
+- orders and cancellations;
+- requests to close positions;
+- declarations;
+- withdrawals.
+
+An account's volume tier is the level that its trading volume reaches, and the server's
 tier table names a request rate for each tier.
 
 - The server admits a credited account at the rate that the server's tier table names for the
@@ -234,7 +240,8 @@ an account's open positions need.
 ## `[chain]`
 
 This section names the custody chain on which the vault runs, which is Arbitrum in production.
-These parts of the bot need it:
+Every transaction on the custody chain pays gas, a fee in ether. These parts of the bot need the
+section:
 
 - the `trader accounts` commands `status`, `deposit`, `claim` and `withdraw`;
 - the `[claims]` section;
@@ -248,16 +255,17 @@ password variable that is set only where you run `trader accounts` is therefore 
 
 | Key | Required | Meaning |
 | --- | --- | --- |
-| `rpc` | Yes | One or more JSON-RPC endpoints, tried in order. A request that reads the chain moves to the next endpoint when one fails, and every transaction is sent to each endpoint. Each must be an `https://` URL. A **development build only** also accepts an `http://` URL on this machine, such as a local chain's. The bot never prints a URL that may carry a provider's API key. Its logs name an endpoint by its position in this list. |
+| `rpc` | Yes | One or more JSON-RPC endpoints, tried in order. A request that reads the chain moves to the next endpoint when one fails, and every transaction is sent to each endpoint. Each must be an `https://` URL. An `http://` URL on this machine, such as a local chain's, is **development build only**. The bot never prints a URL that may carry a provider's API key. Its logs name an endpoint by its position in this list. |
 | `rpc_timeout` | No, `"10s"` | How long one RPC request may take. It must be above zero. |
 | `receipt_timeout` | No, `"5m"` | How long a sent transaction may take to be mined. It must be above zero. |
 | `settle_timeout` | No, `"30m"` | How long the bot waits for the server to credit a deposit, approve a withdrawal and authorise it. Run the command again to continue waiting. It must be above zero. |
 | `poll_interval` | No, `"2s"` | How often the bot polls the chain or the server while it waits. It must be above zero. |
-| `max_fee_gwei` | No, `"1"` | The highest fee per unit of gas that a transaction may offer, in gwei. A transaction that would need a higher fee at the chain's current price is not sent, so an endpoint that misquotes the price cannot spend the payer's ether. |
+| `max_fee_gwei` | No, `"1"` | The highest fee per unit of gas that a transaction may offer, in gwei. One gwei is one billionth of an ether. A transaction that would need a higher fee at the chain's current price is not sent, so an endpoint that misquotes the price cannot spend the payer's ether. |
 
 ## `[funding]`
 
-This section names a key that pays the gas for every account's MONKEY claims and withdrawals.
+MONKEY is the platform's token. This section names a key that pays the gas for every account's
+MONKEY claims and withdrawals.
 `trader accounts deposit --from-funding` also deposits USDC from this key's wallet into each
 account, through the vault's `depositFor`. The funding key never receives a payout, because the
 vault pays the account. Without this section, each account pays its own gas.
@@ -275,7 +283,7 @@ vault pays the account. Without this section, each account pays its own gas.
 
 ## `[claims]`
 
-With this section, `trader run` claims each account's MONKEY, the platform's token, by itself. It
+With this section, `trader run` claims each account's MONKEY by itself. It
 claims once the account's unclaimed amount reaches the threshold. The section needs `[chain]`. Every
 `interval`, the bot makes a pass over the accounts, which checks them in batches of 64.
 

@@ -76,8 +76,8 @@ Known limits:
 
 The console serves HTTPS only, behind one login password. The bot generates the password on its
 first run, prints it once, and keeps only its Argon2id hash. The password is 26 random characters,
-or 130 bits. Each client, an IPv4 address or an IPv6 /64, may try to log in five times at once, and
-then once every 12 seconds.
+or 130 bits. A client is an IPv4 address or an IPv6 /64. Each client may try to log in five times at
+once, and then once every 12 seconds.
 
 A session is a random token in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie, which lasts 12
 hours. The bot holds the token only as its SHA-256 hash. Every request that changes state, or opens

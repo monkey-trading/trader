@@ -38,8 +38,8 @@ identifies three things:
 Before the bot makes any other call, it reads the server's attestation and verifies it with the
 engine's own `engine-verify` code, at the engine commit the bot pins. The report's certificate
 chain must end at a vendor root, a certificate of the processor's maker that is compiled into the
-bot. The report's launch measurement, a hash of the code that the enclave started with, must match
-one of the release manifests that the config names.
+bot. The report's launch measurement is a hash of the code that the enclave started with. That hash
+must match one of the release manifests that the config names.
 
 A release manifest is the file that an engine release publishes to identify the code that it runs.
 
@@ -251,8 +251,8 @@ they are for their owners to inspect. It raises a Critical alert and exits with 
 `trader accounts` acts for every account in the config, or for each one that `--account` names. The
 eligibility declaration is the statement of an account's class of client that the server requires
 before it credits a deposit. MONKEY is the platform's token. The vault is the contract that holds
-the accounts' USDC on the custody chain, a blockchain on which every transaction pays gas, a fee in
-ether. The optional funding key, which `[funding]` names, can pay that gas and fund deposits.
+the accounts' USDC on the custody chain, a blockchain. Every transaction on that chain pays gas, a
+fee in ether. The optional funding key, which `[funding]` names, can pay that gas and fund deposits.
 
 - `status` shows each account's eligibility declaration, wallet, balance, unclaimed MONKEY and
   withdrawals.

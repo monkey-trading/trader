@@ -97,8 +97,13 @@ section and key, and [`config/example.toml`](../../config/example.toml) is a com
 - The password variables of the account keystores and of the funding key are the ones that the
   config names.
 
-The `production` feature refuses at startup a simulated attestation, an extra attestation root, a
-pinned TLS key, a hexadecimal key file and a chain endpoint over plain HTTP.
+The `production` feature refuses any of these at startup:
+
+- a simulated attestation;
+- an extra attestation root;
+- a pinned TLS key;
+- a hexadecimal key file;
+- a chain endpoint over plain HTTP.
 
 ## Testing
 
@@ -118,8 +123,9 @@ cargo test -p trader --locked --features production --lib production_build
 - `production_build` checks what a production build refuses.
 
 `scripts/dev-stack.sh --chain` adds a local Anvil chain to a development stack. It deploys the vault
-and a mock USDC from the pinned engine commit's contracts, and prints the `[chain]` section. It
-funds the house, the account that takes the other side of every trade, with 5,000,000 mock USDC.
+and a mock USDC from the pinned engine commit's contracts, and prints the `[chain]` section. The
+house is the account that takes the other side of every trade, and the script funds it with
+5,000,000 mock USDC.
 
 The scenario scripts run the bot against a development trading server. Each needs what
 `scripts/dev-stack.sh` needs, and `TRADER_BIN` runs a bot that is already built. The scripts are
@@ -127,8 +133,8 @@ these:
 
 | Script | What it runs | Time |
 | --- | --- | --- |
-| `scripts/dev-trade-one.sh` | The [root README's development path](../../README.md#against-a-development-trading-server), for one account trading BTC-USD for fifteen minutes. The account's history must hold executions on both sides, exactly the ones that the bot logged | About 17 minutes |
-| `scripts/dev-trade-many.sh` | The same path for twenty accounts in one process, on one stream connection. Each account's history must hold exactly the executions that the bot logged, and the accounts together must trade on both sides of both markets | About 17 minutes |
+| `scripts/dev-trade-one.sh` | The [root README's development path](../../README.md#against-a-development-trading-server), for one account trading BTC-USD for fifteen minutes. The account's history must hold exactly the executions that the bot logged, with executions on both sides | About 17 minutes |
+| `scripts/dev-trade-many.sh` | The same path for twenty accounts in one process, on one stream connection. Each account's history must hold exactly the executions that the bot logged, and the accounts together must trade on both sides of BTC-USD and ETH-USD | About 17 minutes |
 | `scripts/dev-strategies.sh` | Each strategy on its own account, and a tiny daily loss limit | About 20 minutes |
 | `scripts/dev-lifecycle.sh` | Three accounts declared, funded, trading and claiming MONKEY through a funding key, and one account withdrawing, on a local chain | About 15 minutes, up to 40 |
 | `scripts/dev-console-api.sh` | Two accounts with the console, its login and controls checked against the server | About 10 minutes |

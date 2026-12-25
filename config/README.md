@@ -8,7 +8,9 @@ it, so that it always parses.
 
 Copy the example, then fill in the values marked `OWNER`. They are the trading server's address, the
 custody vault, and the release manifest of the engine release that the server runs. The custody
-vault is the contract that holds the accounts' USDC.
+vault is the contract that holds the accounts' USDC, and the custody chain is the blockchain on
+which the vault runs. Every transaction on that chain pays gas, a fee in ether, and MONKEY is the
+platform's token.
 
 A release manifest is the file that an engine release publishes to identify the code that it runs.
 The bot checks the server's attestation against that file. The attestation is a report of the
@@ -38,7 +40,7 @@ Every section refuses a key it does not recognise, so a misspelt key stops the b
 | `[state]` | Where each account's daily loss and position opening times are kept across restarts |
 | `[[account]]`, `[[account_dir]]` | Each account's key, the markets it trades and a strategy in each |
 | `[sizing]`, `[risk]` | Position size, leverage and the risk limits, for every account that does not set its own |
-| `[chain]`, `[funding]`, `[claims]` | The custody chain, the blockchain on which the vault runs; a key that pays gas, the fee for each transaction; and automatic claims of MONKEY, the platform's token |
+| `[chain]`, `[funding]`, `[claims]` | The custody chain, a key that pays gas, and automatic MONKEY claims |
 | `[console]` | The web console's address, data directory and certificate |
 | `[logging]`, `[metrics]` | The log level and a loopback Prometheus listener |
 
