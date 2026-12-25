@@ -361,8 +361,10 @@ If the metrics listener fails, the bot stops as it would on a signal.
 
 ## Performance
 
-After warm-up, applying one log message allocates memory at most twice, for any number of
-accounts, and both allocations are made while the JSON parser reads the message's nesting.
-`crates/trader/tests/alloc.rs` holds every message of a synthetic log to that limit.
+After warm-up, applying one log message allocates memory at most four times, for any number of
+accounts. Every one of those allocations is made while the JSON parser reads and validates the
+message's nesting. `crates/trader/tests/alloc.rs` holds every message of a synthetic log to that
+limit.
+
 `crates/trader/tests/hot_path.rs` replays an hour of a synthetic log through 1,000 accounts, and
 holds the time per message and the memory per account to budgets.
