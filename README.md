@@ -1,9 +1,9 @@
 # trader
 
-The trader is an open-source trading bot for [Monkey Trading](https://github.com/monkey-trading/engine).
-It runs technical trading strategies on one or many accounts. Before it acts on an answer from the trading
-server, it verifies the server's signature on that answer. It also serves a web console for
-watching and controlling the accounts.
+The trader is an open-source trading bot for
+[Monkey Trading](https://github.com/monkey-trading/engine). It runs technical trading strategies on
+one or many accounts. Before it acts on an answer from the trading server, it verifies the server's
+signature on that answer. It also serves a web console for watching and controlling the accounts.
 
 - [Status](#status)
 - [Supported trading server](#supported-trading-server)
@@ -54,14 +54,18 @@ neither read nor alter. The server publishes a log of every instruction it proce
 
 Before the bot makes any other call, it verifies the enclave's attestation. The attestation is a
 report that the processor signs. The report identifies the exact code that the enclave runs, and the
-key that the enclave signs with. From then on, the bot accepts an answer or a log message only if that key signed it.
-An answer signed by any other key stops the bot.
+key that the enclave signs with. From then on, the bot accepts an answer or a log message only if
+that key signed it. An answer signed by any other key stops the bot.
 
 A market's reference price is the price that the engine computes from the quotes of the market's
-sources. A bar is the last reference price in a window of fixed length, which is the bar's closing
-price. The bot builds the bars of each market from the public log, and gives each completed bar to
-the strategies that trade the market. Each strategy computes a target position: long, short or
-flat. The account's controls then decide whether the target becomes an order, and how large:
+sources. A bar covers a window of fixed length, and the bar's closing price is the last reference
+price in its window. The bot builds the bars of each market from the public log, and gives each
+completed bar to the strategies that trade the market. Each strategy computes a target position:
+long, short or flat.
+
+A position's notional value is its size times its price. An account's equity is its cash plus the
+profit or loss of its open positions. The engine's margin requirement is the equity that those
+positions need. The account's controls decide whether a target becomes an order, and how large:
 
 - position sizing, as a fixed notional value or a share of equity, held to a leverage cap;
 - risk limits on the number of open positions and their total notional value;
@@ -69,10 +73,6 @@ flat. The account's controls then decide whether the target becomes an order, an
   UTC day;
 - a margin buffer above the engine's requirement, and a minimum holding time;
 - each market's trading hours.
-
-A position's notional value is its size times its price. An account's equity is its cash plus the
-profit or loss of its open positions. The engine's margin requirement is the equity that those
-positions need.
 
 An order is a signed market order, sent at the last reference price with the strategy's maximum
 slippage. The bot paces its requests under the server's rate limits, so that a burst of orders
@@ -95,8 +95,7 @@ full, including how it stops, when it halts, and how it funds accounts.
 
 You need the following:
 
-- Rust 1.99.1, which `rustup` installs from [`rust-toolchain.toml`](rust-toolchain.toml) on first
-  use;
+- Rust 1.99.1, which `rustup` installs on first use from [`rust-toolchain.toml`](rust-toolchain.toml);
 - for the web console, Node.js 24, the version in [`console/.nvmrc`](console/.nvmrc), and npm;
 - for the development server, `git`, `python3`, `curl` and `jq`;
 - for the development server's local chain, Foundry's `anvil`, `cast` and `forge` as well.
@@ -109,9 +108,8 @@ cargo build --workspace
 cargo run -p trader -- --version
 ```
 
-The last command prints `trader 0.1.0`. The bot embeds the web console's files from
-`console/dist` when it is built, so build the console first. A bot built without them serves a page
-that says so.
+The last command prints `trader 0.1.0`. The bot embeds the web console's files from `console/dist`
+when it is built, so build the console first. A bot built without them serves a page that says so.
 
 A build for real funds uses the `production` feature, as the published binaries and image do. A
 production build refuses to start with a config that suits only a development server, as
@@ -164,7 +162,8 @@ bot runs with it. The server runs until you interrupt the script.
 
 In a second terminal, write a config `bot.toml` from [`config/example.toml`](config/example.toml),
 with the printed `[node]` section and a key of your own. A development build accepts a file of 64
-hexadecimal characters as a key: `key = { type = "hex_file", path = "account.hex" }`.
+hexadecimal characters as a key. The config names such a file as
+`key = { type = "hex_file", path = "account.hex" }`.
 
 Then fund the account through the development server's deposit route, and record its eligibility
 declaration. The declaration is the statement of the account's class of client that the server
@@ -180,7 +179,7 @@ cargo run -p trader -- run --config bot.toml
 `<url>` is the `url` that the script printed, and `<address>` is the account's address, which
 `trader addresses --config bot.toml` prints. The server holds the deposit until the declaration is
 recorded, and credits it a few seconds later. A bot started before the credit exits with
-`no account can start`, and can be started again once the account is credited.
+`no account can start`. Start the bot again once the account is credited.
 
 The bot logs `started accounts=1 failed=0`, and warms up its bars from the server's history. It then
 sends an order each time its target changes. Press Ctrl-C to stop it. The bot cancels the account's
@@ -204,8 +203,9 @@ Put these files in `/etc/trader`:
   `[console] data_dir = "/var/lib/trader/console"`, because the bot writes only under
   `/var/lib/trader`. [Configuration](docs/configuration.md) documents every key.
 - The release manifest of the engine release that the server runs, as that release publishes it,
-  named in `[node.attestation] releases`. The bot verifies the server's attestation against it
-  before anything else, and trusts no other signing key.
+  named in `[node.attestation] releases`. A release manifest identifies the code that a release
+  runs. The bot verifies the server's attestation against it before anything else, and trusts no
+  other signing key.
 - The account keys, as encrypted keystores, the files that wallets export, and the files that
   hold their passwords.
 
@@ -228,7 +228,8 @@ slow = 20
 With many keys, add an `[[account]]` table for each. Or put the keystores in one directory with one
 password, and name the directory in an `[[account_dir]]` table, as
 [`config/example.toml`](config/example.toml) shows. Every `.json` keystore in the directory is an
-account, trading on its own key, nonce and positions over the one stream connection.
+account, with its own key and positions, over the one stream connection. Each account also keeps
+its own nonce, the counter that numbers its signed requests.
 
 `trader addresses --config /etc/trader/trader.toml` prints each account's address. Declare and fund
 each account before the bot trades it, with `trader accounts` as
@@ -245,7 +246,7 @@ docker run --name trader --network host --user "$(id -u trader):$(id -g trader)"
 `<tag>` is a released version. The image runs `trader run --config /config/trader.toml`. Host
 networking keeps the metrics listener on the host's loopback address. With a `[console]` section,
 the container serves the console on the host's port 8443. Arguments after the image name replace
-`trader run --config /config/trader.toml`, so `trader accounts` runs in the image too:
+that `trader run` command, so `trader accounts` runs in the image too:
 
 ```shell
 docker run --rm -it --network host --user "$(id -u trader):$(id -g trader)" \
@@ -290,15 +291,16 @@ WantedBy=multi-user.target
 On SIGINT or SIGTERM, the bot cancels each account's working orders. For an account with
 `close_on_stop`, it also closes the positions.
 
-The bot first waits for the log to pass every order that could still be executed. That wait takes
-at most 35 seconds plus `request_timeout`. With the default `request_timeout` of 10 seconds, the
-wait takes at most 45 seconds. The bot then sends about six requests for each account. They read the
-account and its nonce, cancel its orders and close its positions. The
-requests are paced under the server's `per_ip` limit, which is 50 requests a second by default.
+The bot first waits for the log to pass every order that could still be executed. `request_timeout`
+is how long one call to the server may take, 10 seconds by default. The wait takes at most 35
+seconds plus `request_timeout`, which is 45 seconds with the default. The bot then sends about six
+requests for each account. They read the account and its nonce, cancel its orders and close its
+positions.
 
-Give the bot 60 seconds to stop, plus six requests for each account at the `per_ip` rate. For 1,000
-accounts at the default rate, that is 180 seconds, which the Docker and systemd examples above
-allow. A bot with one account needs only the log's wait and about six requests.
+The requests are paced under the server's `per_ip` limit, 50 requests a second by default. Give the
+bot 60 seconds to stop, plus six requests for each account at the `per_ip` rate. For 1,000 accounts
+at the default rate, that is 180 seconds, which the Docker and systemd examples above allow. A bot
+with one account needs only the log's wait and about six requests.
 
 **A kill in the middle of the stop leaves the accounts that the stop had not reached with their
 working orders and positions, and nothing reports which accounts those are. Before the next start,
@@ -331,10 +333,9 @@ An optional `[funding]` key pays the gas for every account's claims and withdraw
 never receives a payout. Without it, each account needs ether for its own gas. With a `[claims]`
 section, `trader run` claims each account's MONKEY once the unclaimed amount reaches a threshold.
 
-`trader run` also unlocks the funding key in the cases that
-[`[funding]`](docs/configuration.md#funding) names, and exits if the key does not unlock. The key's
-password must therefore be in the bot's own environment or file, not only where you run
-`trader accounts`.
+`trader run` also unlocks the funding key in the cases that [`[funding]`](docs/configuration.md#funding)
+names, and exits if the key does not unlock. The key's password must therefore be in the bot's own
+environment or file, not only where you run `trader accounts`.
 
 `./scripts/dev-stack.sh --chain` adds a local Anvil chain, with the vault and a mock USDC deployed
 from the pinned engine commit's contracts, and the house funded with 5,000,000 mock USDC. It prints

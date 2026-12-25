@@ -6,6 +6,19 @@ paces its requests. It also covers how the bot stops, and what it does when it m
 cannot follow. Last, it covers the `trader accounts` commands that fund an account and withdraw
 from it.
 
+- [Verifying the trading server](#verifying-the-trading-server)
+- [Many accounts on one stream](#many-accounts-on-one-stream)
+- [Requests, rate limits and nonces](#requests-rate-limits-and-nonces)
+- [Bars and warm-up](#bars-and-warm-up)
+- [From target to order](#from-target-to-order)
+- [Stopping](#stopping)
+- [Halting](#halting)
+- [Funding commands](#funding-commands)
+- [The custody chain](#the-custody-chain)
+- [Keys](#keys)
+- [Metrics](#metrics)
+- [Performance](#performance)
+
 The [README](../README.md) shows how to run the bot, [Configuration](configuration.md) documents
 every setting, and [The console](console.md) describes the web console.
 
@@ -27,6 +40,8 @@ engine's own `engine-verify` code, at the engine commit the bot pins. The report
 chain must end at a vendor root, a certificate of the processor's maker that is compiled into the
 bot. The report's launch measurement, a hash of the code that the enclave started with, must match
 one of the release manifests that the config names.
+
+A release manifest is the file that an engine release publishes to identify the code that it runs.
 
 A development build can instead accept a development server's simulated attestation, which proves
 nothing. If the attestation does not verify, the bot raises a Critical alert and stops before it
@@ -66,9 +81,9 @@ its executions, before each decision to trade, and every minute.
   on.
 - **An account that cannot start.** The bot reports `account_failed` for the account, and stops
   that account alone. The other accounts carry on, and the run exits with a non-zero status when it
-  ends. The cases follow this list.
+  ends.
 
-An account cannot start in any of these cases:
+An account cannot start in any of these cases, and the bot then acts as the last item above says:
 
 - the account's key does not unlock;
 - the server has never credited the account, or its balance is empty;
@@ -102,9 +117,10 @@ after the bar completed. It counts on from there on its own monotonic clock.
 ## Bars and warm-up
 
 The bot builds each market's reference price from the log's price updates, as the engine does. The
-engine counts only the quotes that are younger than the market's quote age limit. Once the bot has
-read that much of the log, it holds every quote that counts, and its price is exact. A market with
-trading hours keeps only the quotes of one open session, and has no price while it is closed.
+engine counts only the quotes that are no older than the market's quote age limit. Once the bot has
+read more of the log than that limit, it holds every quote that counts. The bot's reference price
+for the market is then exact. A market with trading hours keeps only the quotes of one open session,
+and has no price while it is closed.
 
 Bars are whole windows of the server's time, aligned to the Unix epoch. The server's marks history
 is its record of each market's reference price, kept in fixed windows. Bars are built only from
@@ -132,17 +148,17 @@ snapshot of the account that matches the log. They set the order, or place none,
 - **Margin.** An account's equity is its cash plus the profit or loss of its open positions. The
   engine's margin requirement is the equity that the account must hold against those positions. No
   order adds to a position unless the equity stays above that requirement by the configured buffer.
-  The account's cash must also stay positive.
+  An order that adds to a position also needs the account's cash to stay positive.
 - **Minimum hold.** A strategy does not close a position until it has been held for the minimum
   time.
 - **Trading hours.** The bot follows a market's hours as the engine prices it. While a market is
   halted or closed, the bot sends no order in it. The first bar after a halt or a closure is treated
   as a gap.
 
-A market's listing is the engine's record of the market's terms. The terms include the margin
-bands, which set the margin rate for each slice of a position's notional value. The operators can
-also tighten a market's terms at once by a fast-path vote. The tighter terms are called a
-restriction.
+A market's listing is the engine's record of the market's terms. The terms include the margin bands,
+which set the margin rate for each slice of a position's notional value. The members who govern the
+platform can also tighten a market's terms at once, by a fast-path vote. The tighter terms are
+called a restriction.
 
 These changes to a traded market stop the accounts that trade that market, and leave the others
 trading:
@@ -154,14 +170,14 @@ trading:
   bands only when it starts.
 - **A relisting that sets margin bands below the ones the bot holds,** on any slice of notional
   value. A relisting replaces the market's listing. The engine keeps a restriction's stricter bands
-  across a relisting, and the bot cannot tell whether one still applies.
+  across a relisting, and the bot cannot tell whether such a restriction still applies.
 
 A vote that the engine applies in full is a listing like any other, which the bot follows.
 
 A share split in a traded market halts the bot, and so does a corporate action in a traded market
-that fails. A warm-up starts after the last step in the history of 40% down or 67% up, which only a
-split produces. The bot does not detect a split smaller than two for one, nor a split that happens
-while it is stopped.
+that fails. A warm-up uses only the history after the last step between neighbouring closes of more
+than 40% down or more than 67% up. Only a split produces such a step. The bot does not detect a
+split smaller than two for one, nor a split that happens while it is stopped.
 
 Orders are signed market orders toward each strategy's target, on the account's next nonce, quoted
 at the last reference price. When the server declines an order, the bot logs the server's reason
@@ -182,18 +198,25 @@ they are signed, and no order exceeds the engine's limit on a single instruction
 ## Stopping
 
 On SIGINT or SIGTERM, the bot first waits until the log has passed every order that could still
-be executed. That wait takes at most 35 seconds plus `request_timeout`. With the default
-`request_timeout` of 10 seconds, the wait takes at most 45 seconds. The bot then cancels each
-account's working orders. For an account with `close_on_stop`, it also closes the account's
-positions:
+be executed. `[node] request_timeout` is how long one call to the trading server may take, 10
+seconds by default. The wait for the log takes at most 35 seconds plus `request_timeout`, which is
+at most 45 seconds with the default.
 
-- Each market is closed under its own strategy's maximum slippage, at the server's current
-  reference price, which the bot reads again once its reading is two seconds old.
+The bot then cancels each account's working orders. For an account with `close_on_stop`, it also
+closes the account's positions:
+
+- The position in each market is closed with that market's strategy's maximum slippage, at the
+  server's current reference price. The bot reads that price again once its reading is two seconds
+  old.
 - The server closes at most a billion units in one request. While closing leaves part of a
   position open, the bot closes the rest on a fresh nonce, for at most a minute.
-- The server may reject a cancellation or a request to close a position because of its nonce. The
-  server may also answer it with a request to try again later. The bot then signs the request again
-  once the server's hold has passed, up to three times in all.
+
+The bot signs each cancellation and each request to close a position at most three times in all:
+
+- The server may reject the request because of its nonce. The bot then signs the request again on
+  the next nonce.
+- The server may answer with a request to try again later. The bot then signs the request again
+  once the delay that the server names has passed.
 
 If the stop leaves a working order or a position behind, the bot raises an alert and exits with a
 non-zero status. It does the same when it cannot confirm that it left none. The stop takes the wait
@@ -237,8 +260,9 @@ they are for their owners to inspect. It raises a Critical alert and exits with 
 Declarations are paced under the server's budget for new accounts, which
 `[node.limits] fresh_accounts` sets.
 
-The bot sends a deposit again only once the vault holds none of the transactions signed for it. The
-vault must hold none of them at a block by which another transaction has used the last one's nonce.
+The bot sends a deposit again only once the vault records no deposit from any of the transactions
+signed for it. The bot reads those records at a block by which another transaction from the payer
+has used the nonce of the last transaction signed for the deposit.
 A deposit therefore never goes in twice, whatever the endpoints' receipts say.
 
 The bot asks for a new withdrawal authorisation when one has expired unpaid. It also asks again
@@ -247,7 +271,9 @@ a change of signing key. The bot then waits for the authorisation to be replaced
 
 Every payout goes to the account's own address. The vault pays a claim or a withdrawal to the
 account it names, and the bot names only an account whose key it holds. The bot also checks that
-each payout's authorisation names that account, and its token binding has no transfer function.
+each payout's authorisation names that account. The bot's interface to the token contract has no
+transfer function.
+
 The optional funding key pays the gas for claims and withdrawals, and funds deposits through
 `depositFor`, but never receives a payout.
 
@@ -255,10 +281,10 @@ A payout or a claim that another sender made first counts as done. After a stale
 sends the request again on the current nonce. After an answer that asks it to retry later, it sends
 the request again within the action's deadline.
 
-The server accepts a withdrawal's nonce at most
-once. The bot therefore sends a withdrawal again on the same nonce, and reports a stale nonce
-instead of following it. When an answer never arrives, the bot checks the server's record before it
-asks again.
+A withdrawal that the server asked to retry later is the exception. The bot sends that withdrawal
+again on the same nonce, which the server accepts at most once. If that nonce is then stale, the bot
+reports an error rather than signing again, because the server may already hold the request. When an
+answer never arrives, the bot checks the server's record before it asks again.
 
 A command fails when the action of any account failed, including a rejected declaration. The bot
 unlocks the funding key only for the actions that the funding key pays for.
@@ -268,13 +294,14 @@ unlocks the funding key only for the actions that the funding key pays for.
 The bot reaches the chain through one or more JSON-RPC endpoints, connecting to each on first use.
 
 - A request that reads the chain goes only to an endpoint that has confirmed that it is on the
-  vault's chain. The bot moves
-  past an endpoint that fails or returns an error other than a revert. After one of the bot's own
-  transactions lands, it also moves past an endpoint that is behind that transaction's block.
+  vault's chain. The bot moves past an endpoint that fails or returns an error other than a revert.
+  After one of the bot's own transactions lands, it also moves past an endpoint that is behind that
+  transaction's block.
 - Every transaction is estimated first, and is not sent if it would revert. The bot sends it to
   every endpoint, and follows it to its receipt even when no endpoint answered.
 - The bot estimates and signs a transaction again only once another transaction from the same key
-  has used its nonce. Every endpoint must also hold no receipt for it, poll after poll.
+  has used the original transaction's nonce. Every endpoint must also hold no receipt for the
+  original transaction, poll after poll.
 - A transaction that reverts is reported with the contract's reason.
 - No transaction offers a fee above the configured cap, so an endpoint that misquotes the price
   cannot spend the payer's ether.

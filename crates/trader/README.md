@@ -5,15 +5,22 @@ the accounts and withdraws from them on the custody chain, and it serves the web
 
 ## What it is for
 
-This crate does everything that involves the outside world. That covers the trading server's API and
-public log, the account keys, the custody chain, the console's HTTPS server and the metrics
-listener. The decisions themselves, from bars to target positions to orders, come from
-[`trader-core`](../trader-core/README.md), which performs no input or output.
+This crate does everything that involves the outside world:
 
-The crate guarantees two properties. First, it acts only on answers and log messages signed by the
-enclave's key, never on a key taken from the config. The enclave is the protected virtual machine
-that runs the trading server. Its attestation is a report that the processor signs, and that report
-names the enclave's key. The crate verifies the attestation before it makes any other call.
+- the trading server's API and public log;
+- the account keys;
+- the custody chain;
+- the console's HTTPS server;
+- the metrics listener.
+
+The decisions themselves come from [`trader-core`](../trader-core/README.md), which performs no
+input or output. Those decisions start from bars and end in target positions and orders. A bar is a
+market's last reference price in a window of fixed length.
+
+The crate guarantees two properties. First, it acts only on answers and log messages that verify
+against the enclave's key. That key never comes from the config. The enclave is the protected
+virtual machine that runs the trading server. Its attestation is a report that the processor signs,
+and that report names the enclave's key. The crate verifies the attestation before any other call.
 
 Second, every payout that the crate requests goes to the account's own address. No command and no
 console route can send funds anywhere else, and no route returns a key.
@@ -103,10 +110,10 @@ The scenario scripts run the bot against a development trading server. Each need
 
 | Script | What it runs | Time |
 | --- | --- | --- |
-| `scripts/dev-trade-one.sh` | The README's path for one account trading BTC-USD for fifteen minutes, its executions checked against the bot's log | About 17 minutes |
+| `scripts/dev-trade-one.sh` | The root README's development path, for one account trading BTC-USD for fifteen minutes. The account's history must hold executions on both sides, exactly the ones that the bot logged | About 17 minutes |
 | `scripts/dev-trade-many.sh` | The same path for twenty accounts in one process, on one stream connection | About 17 minutes |
 | `scripts/dev-strategies.sh` | Each strategy on its own account, and a tiny daily loss limit | About 20 minutes |
-| `scripts/dev-lifecycle.sh` | Three accounts declared, funded, trading, claiming MONKEY through a funding key and withdrawing, on a local chain | About 15 minutes, up to 40 |
+| `scripts/dev-lifecycle.sh` | Three accounts declared, funded, trading and claiming MONKEY through a funding key, and one account withdrawing, on a local chain | About 15 minutes, up to 40 |
 | `scripts/dev-console-api.sh` | Two accounts with the console, its login and controls checked against the server | About 10 minutes |
 | `scripts/dev-attestation.sh` | A production build refusing a development config, and a test-signed attestation | About 2 minutes |
 
@@ -117,13 +124,13 @@ the bot trades five funded and declared accounts, each on its own strategy, behi
 port 4101.
 
 ```shell
-DEMO_WORK_DIR=<new directory> DEMO_NODE_FILE=<file> ./scripts/demo-bots.sh start
-DEMO_WORK_DIR=<new directory> ./scripts/demo-bots.sh stop
+DEMO_WORK_DIR=<work directory> DEMO_NODE_FILE=<file> ./scripts/demo-bots.sh start
+DEMO_WORK_DIR=<work directory> ./scripts/demo-bots.sh stop
 ```
 
-`<new directory>` is an absolute path at which no directory exists yet. The script creates the
-directory for the bot's keys, config, log and process ID. `<file>` holds the `[node]` section that
-`scripts/dev-stack.sh` prints. The `stop` command takes the same directory that `start` was given.
+`<work directory>` is an absolute path. For `start`, no directory may exist at that path yet, and
+the script creates it for the bot's keys, config, log and process ID. For `stop`, give the same path
+that `start` was given. `<file>` holds the `[node]` section that `scripts/dev-stack.sh` prints.
 
 - `start` writes a key for each account and one config, funds and declares the accounts, and runs
   the bot in the background.

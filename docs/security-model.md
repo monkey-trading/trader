@@ -17,10 +17,10 @@ the node.
 ## The connection to the trading server
 
 The trading server runs inside an enclave, a virtual machine whose memory the host machine can
-neither read nor alter. Before any other call, the bot verifies the server's attestation against the
+neither read nor alter. The server's attestation is a quote, a report about the enclave that the
+host machine's processor signs. Before any other call, the bot verifies the attestation against the
 release manifests that its configuration names. A release manifest is the file that an engine
-release publishes to identify the code that it runs. The attestation is a quote, a report that the
-processor signs.
+release publishes to identify the code that it runs.
 
 The quote's certificate chain must reach a vendor root pinned in `engine-verify`. A vendor root is a
 certificate of the processor's maker. The quote must also match one of the releases. From then on,
@@ -28,7 +28,7 @@ the bot accepts only connections that present the TLS key that the attestation n
 
 Every call carries a fresh challenge. The attested enclave key signs the answer, the request and the
 challenge together. The bot uses an answer only once that signature verifies. The bot checks every
-frame of its stream connection against the attested enclave address before it reads the frame. A
+message of its stream connection against the attested enclave address before it reads the message. A
 production build refuses a mock attestation, an extra attestation root and a pinned TLS key.
 
 When an answer fails its signature check, the bot halts, exits with a non-zero status and leaves the
@@ -94,9 +94,9 @@ Known limits:
 ## Keys and the host
 
 The bot reads each key from an encrypted keystore, and unlocks it once at startup. The bot holds the
-key only as a signing key, which zeroes its secret when it is dropped. The bot never prints a key. A production
-build refuses a plain hex key, and the keys this repository publishes for development. Prometheus
-metrics, which name the accounts and their equity, are served only on a loopback address.
+key only as a signing key, which zeroes its secret when it is dropped. The bot never prints a key. A
+production build refuses a plain hex key, and the keys this repository publishes for development.
+Prometheus metrics, which name the accounts and their equity, are served only on a loopback address.
 
 Known limits:
 

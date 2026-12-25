@@ -1,8 +1,10 @@
 # trader-core
 
-This crate holds the bot's decision logic. It derives a market's reference price from the public
-log, and holds the bars, the indicators and the six strategies. It also holds the controls that turn a strategy's
-target into an order, or into no order.
+This crate holds the bot's decision logic. It derives each market's reference price from the public
+log, as the engine computes it from the quotes of the market's sources. A bar is a market's last
+reference price in a window of fixed length. The crate holds the bars, the indicators and the six
+strategies. It also holds the controls that turn a strategy's target into an order, or into no
+order.
 
 ## What it is for
 
@@ -10,11 +12,11 @@ The [`trader`](../trader/README.md) binary feeds this crate the log's price upda
 account's state, and sends the orders it returns. The crate performs no input or output. It reads
 no clock, file, environment variable or network, and uses no randomness.
 
-Time and prices reach the crate as arguments. The strategies are therefore tested without a
-network, and a recorded log replays through the crate to the same decisions. Amounts use the
-engine's fixed-point type, `Fixed`, from the pinned `engine-core` crate. The crate therefore computes
-margin as the engine does. Margin is the collateral that the engine requires an account to hold
-against its open positions.
+Time and prices reach the crate as arguments. The strategies are therefore tested without a network,
+and a recorded log replays through the crate to the same decisions. Amounts use the engine's
+fixed-point type, `Fixed`, from the pinned `engine-core` crate. The crate therefore computes margin
+as the engine does. Margin is the collateral that the engine requires an account to hold against its
+open positions.
 
 ## Strategies
 
@@ -62,7 +64,9 @@ if let Some(bar) = bars.on_command(ts, Some(mark))
   an order, or the reason for placing nothing. When the daily loss limit is reached, it returns a
   request to close every position.
 
-The controls are these:
+A position's notional value is its size times its price. An account's equity is its cash plus the
+profit or loss of its open positions, and leverage is notional value over equity. The controls are
+these:
 
 - the position's size and the leverage cap;
 - the risk limits;

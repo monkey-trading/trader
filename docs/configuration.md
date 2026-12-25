@@ -32,8 +32,12 @@ server a node.
 
 ### `[node.attestation]`
 
-Before it makes any other call, the bot reads the server's attestation from `GET /v1/attestation`
-and checks it. The attestation names the enclave's address. The bot accepts an answer or a stream
+The trading server runs inside an enclave, a virtual machine whose memory the host machine can
+neither read nor alter. The server's attestation is a report about the enclave that its processor
+signs.
+
+Before it makes any other call, the bot reads the attestation from `GET /v1/attestation` and
+checks it. The attestation names the enclave's address. The bot accepts an answer or a stream
 message only when the key at that address signed it. The attestation also names the server's TLS
 key, which is the only key the bot's connections accept from then on. The enclave address is never
 a config value.
@@ -65,10 +69,10 @@ from it.
 
 ### `[node.limits]`
 
-This section sets the server's rate limits for this bot. The bot paces its requests under them. A
-burst of orders then waits in the order that the bars completed, rather than failing with HTTP
-status 429. The
-defaults are the engine's development config. Set each one to the server's own value.
+This section tells the bot the server's rate limits for it. The bot paces its requests under them.
+A burst of orders then waits in the order that the bars completed, rather than failing with HTTP
+status 429. The defaults are the engine's development config. Set each one to the server's own
+value.
 
 | Key | Required | Meaning |
 | --- | --- | --- |
@@ -81,13 +85,12 @@ defaults are the engine's development config. Set each one to the server's own v
 
 | Key | Required | Meaning |
 | --- | --- | --- |
-| `dir` | No, `"state"` | The directory in which the bot keeps one file per account. The file holds the account's day, its positions' opening times, and any halt caused by a share split. The account's day is its opening equity, and whether the daily loss limit has stopped it. These survive a restart. |
+| `dir` | No, `"state"` | The directory in which the bot keeps one file per account. The file holds the account's day, its positions' opening times, and any halt caused by a share split. The account's day is its opening equity, and whether the daily loss limit has stopped it. The file's contents survive a restart. |
 
 ## `[[account]]`
 
 This section is one table for each account. Every account follows the same log, over the bot's one
-stream connection.
-A config needs at least one `[[account]]` or `[[account_dir]]` table.
+stream connection. A config needs at least one `[[account]]` or `[[account_dir]]` table.
 
 | Key | Required | Meaning |
 | --- | --- | --- |
@@ -99,7 +102,7 @@ A config needs at least one `[[account]]` or `[[account_dir]]` table.
 ### Keys
 
 An account's key is an encrypted keystore in the Web3 Secret Storage format, the file that wallets
-export:
+export. The config names a keystore as follows.
 
 ```toml
 key = { type = "keystore", path = "keys/account.json", password = { file = "keys/account.password" } }
@@ -115,13 +118,17 @@ whose private keys this repository publishes for development.
 
 ### `[[account.strategy]]`
 
+A market's reference price is the price that the engine computes from the quotes of the market's
+sources. A bar is the last reference price in a window of fixed length, and each strategy decides on
+the bars of its market.
+
 | Key | Required | Meaning |
 | --- | --- | --- |
 | `market` | Yes | The market's symbol, such as `BTC-USD`. The market must be quoted in US dollars, priced from spot quotes and without a weekend margin. A market with trading hours is traded only while it is open. |
 | `bar` | Yes | The bar length, in whole minutes from `"1m"` to `"1d"`, aligned to the Unix epoch. |
 | `max_slippage_bps` | Yes | How far from the quoted price a market order may be executed, in bps, from 0 to 10,000. |
 | `kind` | Yes | The strategy, with its parameters measured in bars of `bar`. A parameter of another kind is refused. Accounts that run the same strategy, with the same parameters, in the same market and bar length share one run of it. |
-| `bounds` | No | For each parameter that the console may change, its lowest and highest value, such as `{ fast = [2, 20], slow = [10, 100] }`. Each range runs from low to high, names a parameter of `kind`, and includes the value that the config sets. Without bounds, the console cannot change the strategy's parameters. |
+| `bounds` | No | For each parameter that the console may change, its lowest and highest value, such as `{ fast = [2, 20], slow = [10, 100] }`. Each range runs from low to high, names a parameter of `kind`, and includes the value that the config sets. Without `bounds`, the console cannot change the strategy's parameters. |
 
 Each kind takes the following parameters. The values in brackets are the defaults.
 
@@ -154,20 +161,22 @@ saved state. A directory with no keystore is refused.
 ## `[sizing]`
 
 This section sets how large a new position is, for every account that does not set its own
-`sizing`.
+`sizing`. A position's notional value is its size times its price. An account's equity is its cash
+plus the profit or loss of its open positions.
 
 | Key | Required | Meaning |
 | --- | --- | --- |
 | `by` | Yes | `"fixed_notional"` opens a position of `notional` US dollars. `"equity_fraction"` opens a position of `bps` of the account's equity. A position already on the strategy's side keeps its size. |
 | `notional` | With `fixed_notional` | The position's notional value in US dollars, above 0 and at most 1,000,000,000. |
 | `bps` | With `equity_fraction` | The position's notional value in bps of equity, from 1 to 100,000. |
-| `max_leverage` | Yes | The most leverage the account takes on, as notional value over equity. It must be above 0, at most 1,000, and below the market's own maximum leverage, which the market's first margin band sets. The server also holds an account to the margin floor of its volume tier. On the production settings, that floor limits a position to 20 times leverage at tier 0, and 50 times at tier 1. The server declines an order above it with `insufficient_margin`. Set this value below the account's `max_leverage` in the account endpoint, `GET /v1/accounts/{address}`. |
+| `max_leverage` | Yes | The most leverage the account takes on, as notional value over equity. It must be above 0, at most 1,000, and below the market's own maximum leverage, which the market's first margin band sets. The server also holds an account to the margin floor of its volume tier. On the production settings, that floor limits a position to 20 times leverage at tier 0, and 50 times at tier 1. The server declines an order above that floor with `insufficient_margin`. Set this `max_leverage` below the account's `max_leverage` in the account endpoint, `GET /v1/accounts/{address}`. |
 
 ## `[risk]`
 
 This section sets the risk limits of every account that does not set its own `risk`. Each limit
-applies to the account as a whole. The bot refuses to trade an account that holds a position in a market that the
-account's config does not name.
+applies to the account as a whole. The bot refuses to trade an account that holds a position in a
+market that the account's config does not name. The engine's margin requirement is the equity that
+an account's open positions need.
 
 | Key | Required | Meaning |
 | --- | --- | --- |
@@ -217,11 +226,14 @@ vault pays the account. Without this section, each account pays its own gas.
 
 ## `[claims]`
 
-With this section, the bot claims each account's MONKEY while `trader run` runs, once the account's
-unclaimed amount reaches the threshold. The section needs `[chain]`. Each pass checks the accounts in
-batches of 64. A checkpoint is a record of the server's state that the vault stores, and a claim is
-proven against one. An account may be waiting for the vault to record a checkpoint. The pass then holds the account's batch
-for up to five minutes, and raises the alert `monkey_claim_waiting` for an account still waiting.
+With this section, `trader run` claims each account's MONKEY by itself. It claims once the
+account's unclaimed amount reaches the threshold. The section needs `[chain]`, and each pass checks
+the accounts in batches of 64.
+
+A checkpoint is a record of the server's state that the vault stores, and a claim is proven against
+one. An account may be waiting for the vault to record a checkpoint. The pass then holds the
+account's batch for up to five minutes, and raises the alert `monkey_claim_waiting` for an account
+still waiting.
 
 | Key | Required | Meaning |
 | --- | --- | --- |

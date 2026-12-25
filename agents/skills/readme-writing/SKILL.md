@@ -1,19 +1,21 @@
 ---
 name: readme-writing
 description: >
-  Use before writing or editing any page that a person outside the project reads: a README,
-  SECURITY.md or a page under docs/. Holds each page to the help-text standard of the Monkey Trading
-  web app. Covers the standard, its examples, the words to use and each page's sections. Also
+  Use this skill before writing or editing any page that a person outside the project reads, such
+  as a README, SECURITY.md or a page under docs/. The skill holds each page to the help-text
+  standard of the Monkey Trading web app.
+
+  The skill covers the standard, its examples, the words to use and each page's sections. It also
   covers what never goes in a page, the policy and guide patterns, moved text, commands and the
-  final check. Modelled on go-ethereum's README, and overrides any older README template.
+  final check. It is modelled on go-ethereum's README, and overrides any older README template.
 ---
 
 # Writing a README and other public pages
 
-Every page that a person outside the project reads is held to one standard. That covers the README,
-each crate's or directory's README, `SECURITY.md` and the pages under `docs/`. The standard is the
-one that the interface-copy rule of the Monkey Trading web app sets for the app's help text. The owner
-has called that help text the best written English in the project.
+Every page that a person outside the project reads is held to one standard. These pages are the
+README, each crate's or directory's README, `SECURITY.md` and the pages under `docs/`. The standard
+is the one that the interface-copy rule of the Monkey Trading web app sets for the app's help text.
+The owner has called that help text the best written English in the project.
 
 The web app, in which traders trade, lives in a separate repository, and is not this bot's console.
 This skill carries everything that it needs from the web app's rule.
@@ -23,12 +25,26 @@ is, how to get it and what it provides. They then want to know how to run it, ho
 to help, and under what licence. A README answers those questions in that order, for the code as it
 is today, and links out for everything else.
 
+- [The standard](#the-standard)
+- [Who reads it](#who-reads-it)
+- [The model: go-ethereum's README](#the-model-go-ethereums-readme)
+- [What goes in a root README](#what-goes-in-a-root-readme)
+- [What goes in a crate, package or directory README](#what-goes-in-a-crate-package-or-directory-readme)
+- [What never goes in a page](#what-never-goes-in-a-page)
+- [Where moved text goes](#where-moved-text-goes)
+- [Other public pages](#other-public-pages)
+- [Prose and layout](#prose-and-layout)
+- [Commands](#commands)
+- [Status and limits](#status-and-limits)
+- [When to update a page](#when-to-update-a-page)
+- [Check before it lands](#check-before-it-lands)
+
 ## The standard
 
 Write as an experienced engineer or a broker's documentation team writes. Use complete, formal
 sentences that flow, one idea each, in the standard terms of the field. A native English speaker who
-reads the page once, from top to bottom, must understand every sentence. The owner's example, from
-the engine's API reference:
+reads the page once, from top to bottom, must understand every sentence. The owner's example comes
+from the engine's API reference.
 
 > **Before:** The server handles every instruction it accepts as a command. It records its commands
 > in its public log in the order in which it processes them, and a command's seq is its sequence
@@ -63,8 +79,8 @@ knows, and say one thing.
   "we" or "I", except for a security policy's commitments
   ([A security policy](#a-security-policy-securitymd)).
 - **Introduce each code identifier in a full sentence.** Keep the identifier a reader meets in
-  commands or output, and say what it is the first time: "Each command carries a sequence number,
-  `seq`, which starts at 0."
+  commands or output, and say what it is the first time. An example is "Each command carries a
+  sequence number, `seq`, which starts at 0."
 - **Read it aloud.** Rewrite any sentence that you would not say to a colleague, or would have to
   say twice.
 
@@ -76,7 +92,7 @@ pages.
 | Before | After |
 |---|---|
 | A halt, for an answer or frame signed by another key, a log message or listing the bot cannot follow, or every account having stopped, changes nothing: no cancel and no close, so the accounts are left as they are for their users, with a Critical alert and a non-zero exit | The bot halts when it reads an answer or a stream message signed by another key. It also halts when it meets a log message or a market listing that it cannot follow. It halts as well when every account has stopped. A halt changes nothing. The bot cancels no order and closes no position, and leaves the accounts as they are for their owners. It raises a Critical alert and exits with a non-zero status. |
-| On SIGINT or SIGTERM the bot cancels each account's resting orders and, with `close_on_stop`, closes its positions, which takes the log's wait of up to 45 seconds and then, for each account, about six requests (reads, a nonce, a cancel and a close) paced under the node's `[node.limits] per_ip`, 50 a second by default. | On SIGINT or SIGTERM, the bot cancels each account's working orders. For an account with `close_on_stop`, it also closes the positions. It first waits for the log, for up to 45 seconds with the default `request_timeout`. It then sends about six requests for each account. They read the account and its nonce, cancel its orders and close its positions. The requests are paced under the server's `[node.limits] per_ip` limit, which is 50 requests a second by default. |
+| On SIGINT or SIGTERM the bot cancels each account's resting orders and, with `close_on_stop`, closes its positions, which takes the log's wait of up to 45 seconds and then, for each account, about six requests (reads, a nonce, a cancel and a close) paced under the node's `[node.limits] per_ip`, 50 a second by default. | On SIGINT or SIGTERM, the bot cancels each account's working orders. For an account with `close_on_stop`, it also closes the positions. It first waits for the log to pass every order that could still be executed, for up to 45 seconds with the default `request_timeout`. It then sends about six requests for each account. They read the account and its nonce, cancel its orders and close its positions. The requests are paced under the server's `[node.limits] per_ip` limit, which is 50 requests a second by default. |
 | At this loss in a UTC day the account is flattened and stopped until the next day: `{ usd = "..." }`, above 0, or `{ equity_bps = ... }`, from 1 to 10,000 bps of the day's opening equity. | This value is the loss in one UTC day at which the account's positions are closed and the account is stopped until the next day. Set it as `{ usd = "..." }`, a dollar amount above 0. Or set it as `{ equity_bps = ... }`, from 1 to 10,000 bps of the day's opening equity. |
 | Each account tracks its own nonce, moved on after an order the engine used, and read again from `/v1/accounts/{address}/nonce` after any refusal, rejection or unanswered order. | Each account tracks its own nonce, and moves it on after an order that the engine used. After any refusal, rejection, or order that received no answer, the bot reads the account's nonce again from `/v1/accounts/{address}/nonce`. |
 
@@ -127,8 +143,8 @@ it for facts, never for voice.
 Read [go-ethereum's README](https://github.com/ethereum/go-ethereum#readme) before writing one. Note
 what it does:
 
-- **One line of identity** sits under the title: "Golang execution layer implementation of the
-  Ethereum protocol." It has no adjectives and no pitch.
+- **One line of identity** sits under the title. The line reads "Golang execution layer
+  implementation of the Ethereum protocol.", with no adjectives and no pitch.
 - **Building** names the prerequisites with their versions, then gives the one command.
 - **Executables** is one table of each binary, what it is for, and an example invocation.
 - **Running** opens with concrete hardware requirements. It then walks the common cases in order of
@@ -181,8 +197,8 @@ Use these sections in this order, and leave out any that has nothing true to say
 A root README usually runs to 150 to 300 lines. A README past 400 lines is carrying something that
 belongs in a linked page.
 
-Some behaviour needs more than about 100 lines, such as every config key, or how the bot stops,
-halts and funds accounts. "How it works" then keeps only the model. It gives a few paragraphs and
+Some topics, such as every config key or how the bot stops, halts and funds accounts, need more
+than about 100 lines. "How it works" then keeps only the model. It gives a few paragraphs and
 the one or two tables a newcomer needs. The rest goes in a linked page under `docs/`, written to
 this skill's standard. Formal sentences run longer than compressed ones, so a README a little over
 300 lines is better than a shorter one in shorthand.
@@ -267,14 +283,14 @@ The policy speaks as "we" for the project's commitments: its response times, its
 report, disclosure and safe harbour. This is the one exception to the rule against "we".
 
 The security model opens with links to its sections, whatever its length. Each limit in the model
-is one item of one to three sentences. It says what an attacker or a failure can do, and what limits
-it. A rewrite keeps every limit with its exact value, and never
-softens or drops one to shorten the page.
+is one item of one to three sentences. Each item says what an attacker or a failure can do. It then
+says what limits that harm. A rewrite keeps every limit with its exact value, and never softens or
+drops one to shorten the page.
 
 ### A guide under `docs/`
 
-Its reader is a user setting something up or fixing it, such as running the bot or its console. Each
-guide, or each procedure within one, follows the same order:
+A guide's reader is a user setting something up or fixing it, such as running the bot or its
+console. Each guide, or each procedure within one, follows the same order:
 
 1. **When to use it:** the goal, symptom or decision that brings the reader here, in one or two
    sentences.
@@ -315,9 +331,9 @@ Follow [writing-style](../../rules/writing-style.md), and also:
   placeholder the reader cannot fill.
 - Use `<angle-brackets>` only for values the reader must supply, and say what they are right under
   the block.
-- Run every command in a public page from a fresh clone, or a fresh worktree, at the commit that adds
-  it.
-  Observe its stated result. When it needs a tool, the prerequisites list the tool with a version.
+- Run every command in a public page from a fresh clone, or a fresh worktree, at the commit that
+  adds it. Observe its stated result. When it needs a tool, the prerequisites list the tool with a
+  version.
 - A command that needs hardware, accounts or hours the writer lacks still goes in the page. The page
   says what the command needs and what it produces.
 - Show each command with its real defaults, such as ports and paths, and name the setting or
@@ -326,8 +342,8 @@ Follow [writing-style](../../rules/writing-style.md), and also:
 - Put the expected result after the command: what prints, which port listens, or which file appears.
 - Prefer the repository's own scripts and its `cargo` or `npm` commands to long hand-written
   pipelines.
-- A README pull request's body ends with one line per command it ran and the result. It then names
-  each command it did not run, why, and what ran in its place.
+- A pull request that changes a public page lists each command that its author ran, with its
+  result. It then names each command that the author did not run, why, and what ran in its place.
 
 That list in the body is the evidence that [Check before it lands](#check-before-it-lands) asks for.
 It is the one exception to the rule in `agent-create-pr` against a test plan in the body.
@@ -362,7 +378,8 @@ running instructions. Never put them in a disclaimer.
 
 A reviewer reads every passage that a change adds or edits on a public page against this list. A
 dropped or changed fact, figure or limit is at least High. Any other passage that fails an item is
-at least a Medium finding. A page that a change rewrites whole is read whole. The rest of a page that
+at least a Medium finding, and keeps a higher grade when it also breaks another rule for public
+text. A page that a change rewrites whole is read whole. The rest of a page that
 a change only touches is not a finding against it.
 
 - [ ] The first line says what this is, in words a stranger understands.
@@ -380,6 +397,8 @@ a change only touches is not a finding against it.
 - [ ] Every sentence names its subject, holds one idea and one condition, and uses the words in
   [Words to use](#words-to-use). No sentence compresses a condition into an aside.
 - [ ] A rewritten page keeps every fact, figure and limit of the page it replaces.
+- [ ] No sentence names a competitor or a product that the design is modelled on. No sentence says
+  what a strategy earns, or whether it has an edge.
 - [ ] No sentence has more than 30 words, no paragraph or list item has more than five lines, and
   no sentence uses a contraction.
 - [ ] A stranger who reads the page top to bottom understands every sentence on the first reading.

@@ -5,8 +5,12 @@ behind a login. The console shows the figures of every account that the bot trad
 start and stop each account, and close the account's positions. With a `[chain]` section as well,
 the console also funds the accounts and withdraws from them.
 
-This page describes what the console shows, what its controls do, how it is secured, and the API
-that the app uses.
+This page describes these parts of the console:
+
+- what the console shows;
+- what its controls do;
+- how it is secured;
+- the API that the app uses.
 
 ## Signing in
 
@@ -33,10 +37,13 @@ presents another certificate can capture the password.**
 
 ## What it shows
 
-An account's equity is its balance plus the profit or loss of its open positions. The margin
-requirement is the equity that the engine requires the account to hold against those positions. The
-margin level is equity divided by that requirement. The engine closes out an account, closing its
-positions, when its margin level falls below 0.5.
+A market's reference price is the price that the engine computes from the quotes of the market's
+sources. An account's equity is its balance plus the profit or loss of its open positions. The
+margin requirement is the equity that the engine requires the account to hold against those
+positions, and the margin level is equity divided by that requirement.
+
+When an account's margin level falls below 0.5, the engine closes out the account. The engine closes
+the account's positions one at a time until the margin level is back at 0.5 or above.
 
 The overview lists every account in the config, in the config's order, and the totals across all
 accounts. For each account, the overview shows these figures:
@@ -96,9 +103,11 @@ the console says that it was not saved.
 
 With a `[chain]` section, the Funding page shows each account's eligibility declaration, wallet,
 balance, unclaimed MONKEY and withdrawals. It declares, deposits, claims and withdraws for the
-accounts you select, and shows each action's progress until its transactions land. With a `[chain]`
-section, the bot also unlocks the `[funding]` key when it starts. It exits if the key does not
-unlock.
+accounts you select, and shows each action's progress until its transactions land.
+
+The optional `[funding]` key pays the gas for claims and withdrawals, and can fund deposits, but
+never receives a payout. With a `[chain]` section, the bot unlocks the funding key when it starts.
+The bot exits if the key does not unlock.
 
 - Each action runs as a background job for each account named in the request, and the job ends
   once its transactions land. An account whose job has not ended cannot start another.
@@ -106,8 +115,8 @@ unlock.
 - A request never names a destination, so every payout goes to the account's own address. No route
   moves funds away from an account's own key, and no route returns a key.
 - The accounts listed are every account whose key unlocked, including those that could not start
-  because the server had not yet credited them. The console still serves those accounts when none
-  of the bot's accounts started.
+  because the server had not yet credited them. The console still serves every listed account when
+  none of the bot's accounts started.
 - A job shows each transaction it sent and its state. Jobs are kept in memory, so a restart ends
   them. The restart logs each job that had not ended, and the figures then show what landed.
 - Four jobs can work at once. A job holds its place only while it signs, sends or follows a
@@ -188,7 +197,13 @@ To build the app into the bot:
    npm run build
    ```
 
-2. Build the bot after the app, with `cargo build`. The bot embeds `console/dist` when it is built.
+2. Build the bot after the app. The bot embeds `console/dist` when it is built, and then serves the
+   app at `/`.
+
+   ```shell
+   cd ..
+   cargo build --workspace
+   ```
 
 To work on the app without a bot, run the stand-in API. It serves four sample accounts, one of
 whose keys would not unlock, over plain HTTP on loopback, and prints its address and password:
@@ -197,6 +212,6 @@ whose keys would not unlock, over plain HTTP on loopback, and prints its address
 npm run stub
 ```
 
-`npm run dev` serves the app with Vite's development server on `127.0.0.1`. It forwards `/api` to the
-bot's console at `https://127.0.0.1:8443`. With `CONSOLE_BOT_URL` set, it forwards `/api` to that
-address instead, such as the stand-in's.
+`npm run dev` serves the app with Vite's development server on `127.0.0.1`. It forwards `/api` to
+the bot's console at `https://127.0.0.1:8443`. With `CONSOLE_BOT_URL` set, it forwards `/api` to
+that address instead, such as the stand-in's.
