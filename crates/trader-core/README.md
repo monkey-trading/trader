@@ -1,17 +1,27 @@
 # trader-core
 
-The bot's decision logic: a market's reference price derived from the public log, bars, the
-indicators, the six strategies, and the controls that turn a strategy's target into an order or
-into no order.
+This crate holds the bot's decision logic. It derives each market's reference price from the public
+log, as the engine computes it from the quotes of the market's sources. A bar is a market's last
+reference price in a window of fixed length. The crate holds the bars, the indicators and the six
+strategies. It also holds the controls that turn a strategy's target into an order, or into no
+order.
 
 ## What it is for
 
 The [`trader`](../trader/README.md) binary feeds this crate the log's price updates and each
-account's state, and sends the orders it returns. The crate performs no input or output: it reads
-no clock, file, environment variable or network, and uses no randomness. Time and prices reach it
-as arguments, so the strategies are tested without a network, and a recorded log replays through
-it to the same decisions. Amounts are the engine's fixed-point `Fixed` type, from the pinned
-`engine-core` crate, so the crate computes margin as the engine does.
+account's state, and sends the orders it returns. The crate performs no input or output, and uses
+no randomness. It reads none of these:
+
+- a clock;
+- a file;
+- an environment variable;
+- the network.
+
+Time and prices reach the crate as arguments. The strategies are therefore tested without a network,
+and a recorded log replays through the crate to the same decisions. Amounts use the engine's
+fixed-point type, `Fixed`, from the pinned `engine-core` crate. The crate therefore computes margin
+as the engine does. Margin is the collateral that the engine requires an account to hold against its
+open positions.
 
 ## Strategies
 
@@ -22,12 +32,12 @@ the table lists.
 
 | `kind` | What it computes | Long | Short | Flat |
 | --- | --- | --- | --- | --- |
-| `sma_crossover` | Simple moving averages of the closes over `fast` and `slow` bars | While the fast average is above the slow one | While the fast average is below the slow one | While the two averages are equal |
+| `sma_crossover` | Simple moving averages of the closing prices over `fast` and `slow` bars | While the fast average is above the slow one | While the fast average is below the slow one | While the two averages are equal |
 | `ema_crossover` | Exponential moving averages over `fast` and `slow` bars | While the fast average is above the slow one | While the fast average is below the slow one | While the two averages are equal |
 | `macd` | The MACD line, the difference of two exponential averages, and its signal line | While the MACD line is above its signal line | While it is below | While the two lines are equal |
 | `rsi_reversion` | The relative strength index over `period` bars, with Wilder's smoothing | When the index falls to `oversold` | When the index rises to `overbought` | When the index reaches `exit` |
-| `bollinger_reversion` | Bollinger bands, `width` standard deviations around the average of `period` closes | On a close below the lower band | On a close above the upper band | On a close that reaches the middle band |
-| `donchian_breakout` | The highest and lowest of the previous closes | On a close above the highest of the previous `entry` closes | On a close below their lowest | A long position on a close below the lowest of the previous `exit` closes, and a short one on a close above their highest |
+| `bollinger_reversion` | Bollinger bands, `width` standard deviations around the average of `period` closing prices | On a closing price below the lower band | On a closing price above the upper band | On a closing price that reaches the middle band |
+| `donchian_breakout` | The highest and lowest of the previous closing prices | On a closing price above the highest of the previous `entry` closing prices | On a closing price below their lowest | A long position goes flat when a bar closes below the lowest of the previous `exit` closing prices, and a short one when a bar closes above their highest |
 
 Each indicator is updated in constant time per bar, from a fixed window. The strategies' tests
 check them against answers worked out independently of the code.
@@ -52,13 +62,22 @@ if let Some(bar) = bars.on_command(ts, Some(mark))
 }
 ```
 
-- `BarBuilder` closes a bar at the first instruction in the log past the bar's window. Windows are
-  whole multiples of the bar length, aligned to the Unix epoch.
+- `BarBuilder` closes a bar at the first instruction in the log past the bar's window. Each window
+  is one bar length long, and starts at a whole multiple of the bar length from the Unix epoch.
 - `StrategyParams::build` builds a strategy from its config section.
-- `Controls::decide` applies the account's controls to a target: the position's size, the leverage
-  cap, the risk limits, the margin buffer, positive cash, the minimum holding time and the market's
-  trading hours. It returns an order, a request to close every position when the daily loss limit
-  is reached, or the reason for placing nothing.
+- `Controls::decide` applies the account's controls to a target, as the next list shows. It returns
+  an order, or the reason for placing nothing. When the daily loss limit is reached, it returns a
+  request to close every position.
+
+A position's notional value is its size times its price. An account's equity is its cash plus the
+profit or loss of its open positions, and leverage is notional value over equity. The controls are
+these:
+
+- the position's size and the leverage cap;
+- the risk limits;
+- the margin buffer, and positive cash;
+- the minimum holding time;
+- the market's trading hours.
 
 ## Layout
 
@@ -72,7 +91,7 @@ if let Some(bar) = bars.on_command(ts, Some(mark))
 | `risk` | The risk limits, and the daily loss limit |
 | `margin` | Equity and the margin requirement, as the engine computes them |
 | `hours` | Whether a market is open, and the first bar after a closure |
-| `controls` | The decision that turns a target into an order, a close of every position, or nothing |
+| `controls` | The decision that turns a target into an order, a request to close every position, or nothing |
 
 Each module's own documentation describes its files.
 
@@ -82,11 +101,12 @@ Each module's own documentation describes its files.
 cargo test -p trader-core
 ```
 
-The unit tests sit beside each module. The integration tests drive the crate through its public
-API: `tests/sma_crossover.rs` from prices to orders against answers worked out by hand,
-`tests/strategies.rs` against answers recomputed independently, and `tests/strategy_params.rs` for
-the config sections, their bounds and their edge cases.
+The unit tests sit beside each module. The integration tests in [`tests/`](tests) drive the crate
+through its public API. One test follows the simple moving-average crossover from prices to orders,
+against answers worked out by hand. Another checks the other five strategies against answers
+recomputed independently. A third checks the strategies' config sections, their limits and their
+edge cases.
 
 ## License
 
-Apache License 2.0; see [`LICENSE`](../../LICENSE).
+The crate is licensed under the Apache License 2.0, whose text is in [`LICENSE`](../../LICENSE).

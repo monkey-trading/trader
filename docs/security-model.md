@@ -11,19 +11,28 @@ finding.
 - [Keys and the host](#keys-and-the-host)
 - [Releases](#releases)
 
-The bot trades on a monkeytrading trading server, which the bot's configuration and commands call
+The bot trades on a Monkey Trading trading server, which the bot's configuration and commands call
 the node.
 
 ## The connection to the trading server
 
-Before any other call, the bot verifies the trading server's attestation against the release
-manifests its configuration names. The quote's certificate chain must reach a vendor root pinned in
-`engine-verify`, and the quote must match one of the releases. From then on, the bot accepts only
-connections that present the TLS key the attestation names. Every call carries a fresh challenge,
-and the bot uses an answer only once the attested enclave key's signature over the answer, the
-request and the challenge verifies. The bot checks every frame of its stream connection against the
-attested signer before it reads the frame. A production build refuses a mock attestation, an extra
-attestation root and a pinned TLS key.
+The trading server runs inside an enclave, a virtual machine whose memory the host machine can
+neither read nor alter. The server's attestation is a quote, a report about the enclave that the
+host machine's processor signs. Before any other call, the bot verifies the attestation against the
+release manifests that its configuration names. A release manifest is the file that an engine
+release publishes to identify the code that it runs.
+
+The quote's certificate chain must reach a vendor root pinned in `engine-verify`. A vendor root is a
+certificate of the processor's maker. The quote must also match one of the releases. From then on,
+the bot accepts only connections that present the TLS key that the attestation names.
+
+The attested enclave key is the signing key that the attestation names, and the enclave address is
+that key's address.
+
+Every call carries a fresh challenge. The attested enclave key signs the answer, the request and the
+challenge together. The bot uses an answer only once that signature verifies. The bot checks every
+message of its stream connection against the enclave address before it reads the message. A
+production build refuses a mock attestation, an extra attestation root and a pinned TLS key.
 
 When an answer fails its signature check, the bot halts, exits with a non-zero status and leaves the
 accounts as they are. A stream connection that fails a check, or falls silent for longer than the
@@ -44,13 +53,18 @@ Known limits:
 
 ## The custody chain and funding
 
+The custody chain is the blockchain on which the vault runs, and the vault is the contract that
+holds the accounts' USDC. Every transaction on the chain costs gas, a fee paid in ether.
+
 Every payout goes to the address of the account that signs it. The vault pays a claim or a
 withdrawal to the account it names, and the bot names only accounts whose keys it holds. The
-optional funding key pays gas and funds deposits through the vault's `depositFor`, and it never
-receives a payout. The bot estimates each transaction first and does not send one that would revert,
-and no transaction offers more than `max_fee_gwei` per unit of gas. A production build takes only
-`https://` chain endpoints. Logs and errors name an endpoint by its place in the configuration,
-because its URL may carry credentials.
+optional funding key is a key that the configuration names to pay gas and fund deposits through the
+vault's `depositFor`. It never receives a payout.
+
+The bot estimates each transaction first, and does not send one that would revert. No transaction
+offers more than `max_fee_gwei` per unit of gas. A production build takes only `https://` chain
+endpoints. Logs and errors name an endpoint by its place in the configuration, because its URL may
+carry credentials.
 
 Known limits:
 
@@ -62,11 +76,13 @@ Known limits:
 
 The console serves HTTPS only, behind one login password. The bot generates the password on its
 first run, prints it once, and keeps only its Argon2id hash. The password is 26 random characters,
-or 130 bits. Each client, an IPv4 address or an IPv6 /64, may try to log in five times at once, and
-then once every 12 seconds. A session is a random token in an `HttpOnly`, `Secure`,
-`SameSite=Strict` cookie, which the bot holds only as its SHA-256 hash, and which lasts 12 hours.
-Every request that changes state, or opens the live feed, must come from the console's own origin.
-No route returns a key, and nothing the console can do moves funds away from an account's own key.
+or 130 bits. A client is an IPv4 address or an IPv6 /64. Each client may try to log in five times at
+once, and then once every 12 seconds.
+
+A session is a random token in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie, which lasts 12
+hours. The bot holds the token only as its SHA-256 hash. Every request that changes state, or opens
+the live feed, must come from the console's own origin. No route returns a key, and nothing that the
+console can do moves funds away from an account's own key.
 
 Known limits:
 
@@ -77,22 +93,24 @@ Known limits:
 - The console listens on every interface, on port 8443, unless `bind` sets another address. Anyone
   who can reach that port can try to log in.
 - Whoever holds the password controls every account the bot trades. They can start and stop accounts
-  and strategies, close every position, change strategy parameters within the bot's bounds, and
+  and strategies, change parameters within the ranges that each strategy's `bounds` key sets, close
+  every position, and
   declare, deposit, claim and withdraw. Claims and withdrawals still pay only each account's own
   address.
 
 ## Keys and the host
 
-The bot reads each key from an encrypted keystore, unlocks it once at startup and holds it only as a
-signing key, which zeroes its secret when it is dropped. The bot never prints a key. A production
-build refuses a plain hex key, and the keys this repository publishes for development. Prometheus
-metrics, which name the accounts and their equity, are served only on a loopback address.
+The bot reads each key from an encrypted keystore, and unlocks it once at startup. The bot holds the
+key only as a signing key, which zeroes its secret when it is dropped. The bot never prints a key. A
+production build refuses a plain hex key, and the keys this repository publishes for development.
+Prometheus metrics, which name the accounts and their equity, are served only on a loopback address.
+An account's equity is its cash plus the profit or loss of its open positions.
 
 Known limits:
 
-- The bot trusts the machine it runs on. Anyone who can read the keystores and their passwords,
-  whether the configuration takes a password from a file or from the bot's environment, holds the
-  keys. Anyone who can read the bot's memory holds the unlocked keys.
+- The bot trusts the machine it runs on. Anyone who can read the keystores and their passwords holds
+  the keys, whether the configuration takes each password from a file or from the bot's environment.
+  Anyone who can read the bot's memory holds the unlocked keys.
 
 ## Releases
 
