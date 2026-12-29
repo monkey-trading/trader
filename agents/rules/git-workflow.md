@@ -47,9 +47,11 @@ Load on request before creating a branch, committing, pushing, or opening or upd
     `trader-core` crate), `[trader]` (`crates/trader`, the binary), `[console]` (`console/`),
     `[config]` (`config/`), `[agents]`, `[workspace]` (root manifests and tooling), `[scripts]`,
     `[ci]` — e.g. `[core,trader]`.
-  - Subject: imperative, specific, ≤ 72 chars including the tag, no trailing period.
-  - Bullets use `-`, never `*`, and start with a verb such as `Add`, `Update`, `Fix`, `Remove`, or
-    `Refactor`; logical changes, not file-by-file detail.
+  - The subject is imperative, specific and in plain words. It has at most 72 characters including the tag,
+    and no full stop at the end.
+  - Bullets use `-`, never `*`. Each is a complete sentence that starts with a verb such as `Add`,
+    `Update`, `Fix`, `Remove`, or `Refactor`, and describes a logical change, not file-by-file detail.
+  - The subject and bullets follow [plain-writing](plain-writing.md).
   - State what the commit does; no narration of discussion, design history, or review.
 - No AI signatures anywhere — commits, PR titles and bodies, or GitHub comments: no
   `Co-Authored-By`, `Generated with`, or tool badges.

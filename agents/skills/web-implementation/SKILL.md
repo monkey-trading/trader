@@ -81,9 +81,10 @@ Classify every failed check on such input:
 - **User input is untrusted.** Parse it into a typed value at the boundary, bound its length, and
   render it only as text through React. Never pass it to `eval`, `new Function`, `innerHTML`, or
   `dangerouslySetInnerHTML`, and never build a `RegExp` or a link target from it.
-- **Internal invariants — states our own code cannot produce without a bug → throw an `Error`.**
-  Add a terse comment on why the state is (almost) impossible. Never `console.assert` or a silent
-  fallback. A broken invariant then fails a unit test or the build, before it reaches a user.
+- **Internal invariants — states our own code cannot produce without a bug → throw an `Error`.** Add a comment
+  that explains why the state is nearly impossible, with one sentence for each step of the argument. Never
+  `console.assert` or a silent fallback. A broken invariant then fails a unit test or the build, before it
+  reaches a user.
 - The same check applied to several inputs lives in one shared helper, not copies.
 
 ## Amounts and numbers
@@ -400,8 +401,9 @@ change. Keep each new file's import grouping.
 
 ### Docs and verification
 
-- Sync the [agents/AGENTS.md](../../AGENTS.md) Structure bullets to the new paths; describe each
-  file exactly once.
+- Correct each sentence of the [agents/AGENTS.md](../../AGENTS.md) Structure bullets that names a moved path.
+  A split adds an index line only when the entry's list of areas changes. Each new file's documentation says
+  what the file holds.
 - Before pushing: `npm run lint` passes, so every file is under the cap, and the split was pure
   motion — diff the removed against the re-added lines; residuals are only imports, exports, and
   rewrapping.
@@ -441,4 +443,7 @@ commands in step with `console/package.json`.
 - Document a component's props on its props type, one line per prop whose name does not say
   enough.
 
-General comment terseness applies too — see [../../rules/code-comments.md](../../rules/code-comments.md).
+- A module's file comment opens with one sentence on what the module holds or is responsible for.
+- A function's TSDoc opens with a sentence that starts with a verb, such as "Returns".
+- Write every comment by [code-comments](../../rules/code-comments.md) and
+  [plain-writing](../../rules/plain-writing.md).
