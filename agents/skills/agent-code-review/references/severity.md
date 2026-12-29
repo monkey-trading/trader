@@ -8,11 +8,19 @@ multi-agent reviewer. Grade each finding by its impact; confidence is a separate
 - **High** — wrong behavior on a realistic path, a silent failure, a lost or duplicated effect
   after a restart, an unsafe rollout, or a violation of a safety or process rule.
 - **Medium** — wrong behavior on an edge path, an untested changed branch, a test that does not
-  test what it claims, or a failure path nobody would notice.
+  test what it claims, a failure path nobody would notice, a passage of a public page that breaks
+  [readme-writing](../../readme-writing/SKILL.md), or a passage of any text that
+  [plain-writing](../../../rules/plain-writing.md) covers and that breaks it (below).
 - **Low** — maintainability or consistency cost with no behavior impact.
-- **Nit** — style or wording.
+- **Nit** — style or wording that neither readme-writing nor plain-writing covers.
+
+A passage that a change adds or edits in any text plain-writing covers, and that breaks plain-writing, is a
+Medium, not a Nit. That text is code comments, issues and issue comments, pull request titles and descriptions,
+commit messages, review comments and replies, the agent index, and the agent rules and skills. A fact, figure,
+limit or condition that a rewrite drops or changes in meaning is at least High. The rest of a file that a
+change only touches is not graded against the change.
 
 Safety and process rules are those whose breach does harm by itself: `no-deploy`, secrets, pushes
 or GitHub posts without approval, and `no-guessing-current-state`. Any other rule or skill — `use`
-statements, naming, comments, formatting, `minimal-change` — is graded by its impact like any other
-finding, usually Low or Nit.
+statements, naming, formatting, `minimal-change` — is graded by its impact like any other finding,
+usually Low or Nit. Plain-writing is graded as the paragraph above says.

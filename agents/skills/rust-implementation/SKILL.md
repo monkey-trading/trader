@@ -50,9 +50,9 @@ config, keystores, and console requests. Classify every failed check on such inp
   proven untrustworthy. A signed answer that fails `verify_response`, a frame that fails
   `FrameVerifier`, or a gap in the stream means no data, not the last data. Do not trade on a mark
   the bot could not verify.
-- **Internal invariants — states our own code cannot produce without a bug → hard
-  `assert!` / `expect` and crash.** Add a terse comment on why the state is
-  (almost) impossible. Never `debug_assert!`.
+- **Internal invariants — states our own code cannot produce without a bug → hard `assert!` / `expect` and
+  crash.** Add a comment that explains why the state is nearly impossible, with one sentence for each step of
+  the argument. Never `debug_assert!`.
 - Before softening any assert, trace the trigger: node, chain, and console content, and
   reconnect/redelivery effects, are real; content our own code cannot produce is not.
 - The same check applied to multiple inputs lives in one shared helper, not copies.
@@ -373,8 +373,14 @@ behaviour in full goes in `docs/`.
 
 ## Comments and rustdoc
 
-- Use rustdoc on all functions and modules; tests need less function-level doc but more line-by-line commentary.
-- Document every public and private function at the function level. For fallible functions, describe error cases in this exact form:
+- Use rustdoc on every module and every function, public or private. Tests need less function-level
+  documentation and more commentary on each stage.
+- Write every comment by [code-comments](../../rules/code-comments.md) and
+  [plain-writing](../../rules/plain-writing.md).
+- A module's `//!` documentation opens with one sentence on what the module is responsible for. Rustdoc
+  shows that sentence as the module's summary.
+- A function's documentation opens with a sentence that starts with a verb, such as "Returns" or
+  "Records". For fallible functions, describe error cases in this exact form:
 
   ```text
   /// {brief description of function}
@@ -383,4 +389,7 @@ behaviour in full goes in `docs/`.
   /// - bar
   ```
 
-General comment terseness applies too — see [../../rules/code-comments.md](../../rules/code-comments.md).
+- Name code items in backticks. CI does not run `cargo doc`, so an intra-doc link that breaks would go
+  unnoticed.
+- Users read the doc comments on a `clap` type as the command's `--help` text. Write those comments to
+  [readme-writing](../readme-writing/SKILL.md).
