@@ -56,8 +56,9 @@ Launch every reviewer in a **fresh** [ask-agent](../../ask-agent/SKILL.md) sessi
 `.branch.diff` or `.pr.diff`. Give each reviewer only that captured diff, and `.pr.body` and `.commits` where
 they exist. The reviewer grades the text of `.pr.body` and `.commits` by plain-writing. A delta round ([the
 review loop](../SKILL.md#the-review-loop)) gives each reviewer `.residual.diff` and `.change.diff` to review,
-and `.reviewed.diff` as context. Do not provide a session ID, current-conversation context, or another agent's
-output. Each requested level launches two independent review processes: one Claude and one Codex. Save each
+and `.reviewed.diff` as context. It also gives each reviewer and each validator `.reviewed.pr.body` and
+`.reviewed.commits`, and permits them to read both. Do not provide a session ID, current-conversation context,
+or another agent's output. Each requested level launches two independent review processes: one Claude and one Codex. Save each
 response as `initial-<reviewer>.md`. Name each `<reviewer>` `<provider>-<level>`, for example `claude-high` or
 `codex-low`.
 
